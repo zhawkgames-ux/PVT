@@ -300,6 +300,33 @@ def net_income(values: Values) -> Pick | Missing:
     return Missing("No standard net income tag in this report.")
 
 
+_PRETAX_INCOME_BY_REGION = (
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
+)
+
+
+def pretax_income(values: Values) -> Pick | Missing:
+    """Income before income tax. Some reports tag it only in the tax note, split by region."""
+    fact = first(values, _PRETAX_INCOME_TAGS)
+    if fact is not None:
+        return Pick((fact,))
+    domestic, foreign = (values.get(tag) for tag in _PRETAX_INCOME_BY_REGION)
+    if domestic is not None and foreign is not None:  # Oracle, Broadridge
+        return Pick((domestic, foreign), "Domestic + foreign income before tax")
+    return Missing("No standard tag for income before tax in this report.")
+
+
+def income_tax(values: Values) -> Pick | Missing:
+    fact = values.get("IncomeTaxExpenseBenefit")
+    if fact is not None:
+        return Pick((fact,))
+    return Missing(
+        "No standard income tax tag in this report. Some companies, such as real-estate trusts "
+        "and partnerships, pay little or no income tax themselves."
+    )
+
+
 # --------------------------------------------------------------------------- cash flow
 
 _COMBINED_DEPRECIATION_TAGS = (
@@ -484,6 +511,52 @@ def _is_all_unrestricted_cash(values: Values, plain: Fact, total: Fact) -> bool:
     return close(plain.value + sum(restricted), total.value, 0.01)
 
 
+# ------------------------------------------------------------------------------- equity
+
+_SHAREHOLDERS_EQUITY = "StockholdersEquity"
+_TOTAL_EQUITY = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+_OUTSIDE_OWNERS = "MinorityInterest"
+_PARTNERS_EQUITY_TAGS = (
+    "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest",
+    "PartnersCapital",
+    "MembersEquity",
+)
+
+
+def shareholders_equity(values: Values) -> Pick | Missing:
+    """Equity that belongs to the company's own shareholders."""
+    fact = values.get(_SHAREHOLDERS_EQUITY)
+    if fact is not None:
+        return Pick((fact,))
+    total = first(values, (_TOTAL_EQUITY, *_PARTNERS_EQUITY_TAGS))
+    if total is None:
+        return Missing("No standard equity tag in this report.")
+    outside = values.get(_OUTSIDE_OWNERS)
+    if outside is not None and abs(outside.value) > 0.05 * abs(total.value):
+        text = "Includes a large share that belongs to outside owners of subsidiaries."
+        return Pick((total,), notes=(Note("caution", text),), others=(outside,))
+    text = "Includes any share that belongs to outside owners of subsidiaries."
+    return Pick((total,), notes=(Note("info", text),))
+
+
+def total_equity(values: Values) -> Pick | Missing:
+    """Equity of all owners, including outside owners of subsidiaries."""
+    total = values.get(_TOTAL_EQUITY)
+    own, outside = values.get(_SHAREHOLDERS_EQUITY), values.get(_OUTSIDE_OWNERS)
+    is_one_part = (  # Nike's 2015 report uses the tag for one column of the equity statement
+        total is not None
+        and own is not None
+        and outside is None
+        and 0 <= total.value < 0.5 * own.value
+    )
+    if total is not None and not is_one_part:
+        return Pick((total,))
+    if own is not None and outside is not None and outside.value:
+        return Pick((own, outside), "Shareholders' equity + outside owners' share")
+    fact = own or first(values, _PARTNERS_EQUITY_TAGS)
+    return Pick((fact,)) if fact is not None else Missing("No standard equity tag in this report.")
+
+
 # ------------------------------------------------------------------------------- shares
 
 _BALANCE_SHEET_SHARES = "CommonStockSharesOutstanding"
@@ -591,6 +664,20 @@ METRICS = (
         operating_income,
     ),
     Metric(
+        "pretax_income",
+        "Income before tax",
+        "income_statement",
+        "Profit after all costs except income tax.",
+        pretax_income,
+    ),
+    Metric(
+        "income_tax",
+        "Income tax",
+        "income_statement",
+        "Income tax for the period. Negative when the company gets a tax benefit.",
+        income_tax,
+    ),
+    Metric(
         "net_income",
         "Net income",
         "income_statement",
@@ -633,6 +720,22 @@ METRICS = (
         "Short-term borrowings plus long-term debt, including the part due within a year. "
         "Operating leases aren't included.",
         debt,
+    ),
+    Metric(
+        "shareholders_equity",
+        "Shareholders' equity",
+        "balance_sheet",
+        "What would be left for the shareholders if all assets were sold and all debts paid at "
+        "the amounts in the balance sheet.",
+        shareholders_equity,
+    ),
+    Metric(
+        "total_equity",
+        "Total equity",
+        "balance_sheet",
+        "Shareholders' equity plus the share of outside owners in subsidiaries that the company "
+        "doesn't own completely.",
+        total_equity,
     ),
     Metric(
         "shares_outstanding",
@@ -678,6 +781,8 @@ def _all_tags() -> frozenset[str]:
         *_DEBT_REPAID_TAGS,
         "NetIncomeLoss",
         "ProfitLoss",
+        *_PRETAX_INCOME_BY_REGION,
+        "IncomeTaxExpenseBenefit",
         "NetIncomeLossAvailableToCommonStockholdersBasic",
         *_COMBINED_DEPRECIATION_TAGS,
         *_INTANGIBLE_ASSETS_TAGS,
@@ -698,6 +803,10 @@ def _all_tags() -> frozenset[str]:
         "Cash",
         "CashAndDueFromBanks",
         *DEBT_TAGS,
+        _SHAREHOLDERS_EQUITY,
+        _TOTAL_EQUITY,
+        _OUTSIDE_OWNERS,
+        *_PARTNERS_EQUITY_TAGS,
         _BALANCE_SHEET_SHARES,
         _ISSUED_SHARES,
         _COVER_PAGE_SHARES,

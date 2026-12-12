@@ -159,3 +159,14 @@ points to the old one; old entries are never rewritten.
 - **Coverage:** of 400 companies checked, 364 had a sector and 367 an industry. Those without are funds
   and foreign companies that don't file full reports.
 - **For comparable companies (Phase 4):** the SIC code can suggest candidates, but a person should pick.
+
+### D24. Returns use average balances and four quarters of income
+- **Choice:** returns divide a year's income by the average of two balance sheets. Quarterly columns add
+  up the last four quarters.
+- **Why:** both are common practice among analysts. A single quarter's return would look four times too
+  low next to a yearly one.
+- **Alternative:** the year-end balance, as some websites use. It needs one year less of history but
+  mixes a year's income with a single day. Figures elsewhere can therefore differ from ours.
+- **Blank instead of adjusted:** when the tax rate makes no sense, return on invested capital stays
+  blank. Assuming a normal rate would mix an estimate into reported history. The DCF model in Phase 3
+  will have assumptions of its own, clearly marked as such.

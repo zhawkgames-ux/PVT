@@ -5,8 +5,13 @@ import type { ReactNode } from "react";
 
 import { Panel } from "@/components/ui/panel";
 import type { Fact, Figure, FigurePart, FinancialsResponse, Note, Period } from "@/lib/api/types";
-import { type FinancialRow, rowValues } from "@/lib/financials";
-import { formatDay, formatExactAmount, formatTablePercent } from "@/lib/format";
+import { type FinancialRow, periodText, rowValues } from "@/lib/financials";
+import {
+  formatDay,
+  formatExactAmount,
+  formatTableMultiple,
+  formatTablePercent,
+} from "@/lib/format";
 
 /** Where one figure comes from: filings, tags, formula, and what to be careful about. */
 export function FigureDetails({
@@ -43,11 +48,9 @@ export function FigureDetails({
         <FigureSource data={data} row={row} figure={row.metric.values[column]} period={period} />
       )}
 
-      {row.kind === "metric" ? (
-        <p className="border-t border-line pt-3 text-[12px] leading-5 text-ink-subtle">
-          {row.metric.definition}
-        </p>
-      ) : null}
+      <p className="border-t border-line pt-3 text-[12px] leading-5 text-ink-subtle">
+        {row.kind === "metric" ? row.metric.definition : row.ratio.meaning}
+      </p>
     </Panel>
   );
 }
@@ -194,21 +197,20 @@ function RatioSource({
   column: number;
   onSelectRow: (rowId: string) => void;
 }) {
-  const inputs = data.metrics.filter((metric) => row.ratio.inputs.includes(metric.id));
   return (
     <Section title="Calculated">
       <p className="text-[12px] text-ink-muted">{row.ratio.formula}</p>
       <ul className="mt-2 space-y-1">
-        {inputs.map((metric) => (
-          <li key={metric.id}>
+        {row.ratio.values[column].inputs.map((input) => (
+          <li key={input.label}>
             <button
               type="button"
-              onClick={() => onSelectRow(metric.id)}
+              onClick={() => onSelectRow(input.metric)}
               className="flex w-full cursor-pointer flex-wrap items-baseline justify-between gap-x-3 text-left text-[12px] text-accent hover:underline"
             >
-              {metric.label}
+              {input.label}
               <span className="font-mono tabular-nums text-ink">
-                {formatExactAmount(metric.values[column].value, data.currency)}
+                {formatExactAmount(input.value, data.currency)}
               </span>
             </button>
           </li>
@@ -229,15 +231,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function exactText(row: FinancialRow, value: number | null, currency: string | null): string {
   if (row.unit === "percent") return formatTablePercent(value);
+  if (row.unit === "multiple") return formatTableMultiple(value);
   return formatExactAmount(value, row.unit === "shares" ? null : currency);
-}
-
-function periodText(row: FinancialRow, period: Period): string {
-  const isBalance =
-    (row.kind === "metric" &&
-      (row.metric.statement === "balance_sheet" || row.metric.statement === "shares")) ||
-    row.id === "net_debt";
-  return isBalance
-    ? `At ${formatDay(period.end)}`
-    : `${formatDay(period.start)} to ${formatDay(period.end)}`;
 }

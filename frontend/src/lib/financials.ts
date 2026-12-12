@@ -8,10 +8,11 @@ import type {
   Frequency,
   Metric,
   Note,
+  Period,
   Ratio,
   RatioValue,
 } from "@/lib/api/types";
-import { type AmountScale, amountScale } from "@/lib/format";
+import { type AmountScale, amountScale, formatDay } from "@/lib/format";
 
 /** Figures from filings and figures calculated from them share one table. */
 export type FinancialRow =
@@ -29,7 +30,7 @@ export interface CellPosition {
 }
 
 /** Margins and growth stand right below the line they belong to, as analysts expect. */
-const LAYOUT = [
+const LAYOUT: Array<{ title: string; quarterlyTitle?: string; rows: string[] }> = [
   {
     title: "Income statement",
     rows: [
@@ -38,6 +39,9 @@ const LAYOUT = [
       "operating_income",
       "operating_margin",
       "ebitda",
+      "pretax_income",
+      "income_tax",
+      "tax_rate",
       "net_income",
       "net_margin",
     ],
@@ -51,7 +55,28 @@ const LAYOUT = [
       "depreciation_and_amortization",
     ],
   },
-  { title: "Balance sheet", rows: ["cash", "debt", "net_debt", "shares_outstanding"] },
+  {
+    title: "Balance sheet",
+    rows: [
+      "cash",
+      "debt",
+      "net_debt",
+      "shareholders_equity",
+      "total_equity",
+      "shares_outstanding",
+    ],
+  },
+  {
+    title: "Returns and leverage",
+    // One quarter says little about a return, so the API adds up the last four.
+    quarterlyTitle: "Returns and leverage, last four quarters",
+    rows: [
+      "return_on_equity",
+      "return_on_invested_capital",
+      "debt_to_equity",
+      "net_debt_to_ebitda",
+    ],
+  },
 ];
 
 export function buildRowGroups(data: FinancialsResponse): RowGroup[] {
@@ -62,8 +87,8 @@ export function buildRowGroups(data: FinancialsResponse): RowGroup[] {
   for (const ratio of data.ratios) {
     rows.set(ratio.id, { kind: "ratio", id: ratio.id, label: ratio.label, unit: ratio.unit, ratio });
   }
-  const groups = LAYOUT.map(({ title, rows: ids }) => ({
-    title,
+  const groups = LAYOUT.map(({ title, quarterlyTitle, rows: ids }) => ({
+    title: (data.frequency === "quarterly" && quarterlyTitle) || title,
     rows: ids.flatMap((id) => {
       const row = rows.get(id);
       rows.delete(id);
@@ -73,6 +98,18 @@ export function buildRowGroups(data: FinancialsResponse): RowGroup[] {
   // Anything the API adds later still shows up instead of silently disappearing.
   groups.push({ title: "Other", rows: [...rows.values()] });
   return groups.filter((group) => group.rows.length > 0);
+}
+
+/** What a figure is about: a day for balances, otherwise the time over which it was earned. */
+export function periodText(row: FinancialRow, period: Period): string {
+  const isBalance =
+    row.kind === "metric"
+      ? row.metric.statement === "balance_sheet" || row.metric.statement === "shares"
+      : ["net_debt", "debt_to_equity", "net_debt_to_ebitda"].includes(row.id);
+  if (isBalance) return `At ${formatDay(period.end)}`;
+  const isReturn = row.id === "return_on_equity" || row.id === "return_on_invested_capital";
+  if (isReturn && period.quarter !== null) return `Four quarters to ${formatDay(period.end)}`;
+  return `${formatDay(period.start)} to ${formatDay(period.end)}`;
 }
 
 export function rowValues(row: FinancialRow): Array<Figure | RatioValue> {

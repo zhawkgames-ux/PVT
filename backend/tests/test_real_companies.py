@@ -17,6 +17,7 @@ import pytest
 from app.financials.checks import check_statements
 from app.financials.facts import CompanyFacts, read_company_facts
 from app.financials.periods import PERIOD_TAGS, History, build_history
+from app.financials.ratios import calculate_ratios
 from app.financials.rules import RULE_TAGS
 from app.financials.statements import Cell, Statements, annual_statements, quarterly_statements
 
@@ -37,12 +38,16 @@ APPLE = Report(
     printed={
         "revenue": 416_161,
         "operating_income": 133_050,
+        "pretax_income": 132_729,
+        "income_tax": 20_719,
         "net_income": 112_010,
         "depreciation_and_amortization": 11_698,
         "operating_cash_flow": 111_482,
         "capital_expenditures": 12_715,
         "cash": 35_934,
         "debt": 7_979 + 12_350 + 78_328,
+        "shareholders_equity": 73_733,
+        "total_equity": 73_733,
         "shares_outstanding": 14_773.260,
     },
 )
@@ -53,12 +58,16 @@ JPMORGAN = Report(  # a bank: no operating income, and cash includes deposits wi
     printed={
         "revenue": 182_447,
         "operating_income": None,
+        "pretax_income": 72_595,
+        "income_tax": 15_547,
         "net_income": 57_048,
         "depreciation_and_amortization": 8_821,
         "operating_cash_flow": -147_782,
         "capital_expenditures": None,
         "cash": 21_742 + 321_596,
         "debt": 64_776 + 435_206,
+        "shareholders_equity": 362_438,
+        "total_equity": 362_438,
         "shares_outstanding": 2_696.2,
     },
 )
@@ -69,12 +78,16 @@ WALMART = Report(  # the year ends in January, and membership fees come on top o
     printed={
         "revenue": 706_413 + 6_750,
         "operating_income": 29_825,
+        "pretax_income": 29_469,
+        "income_tax": 7_199,
         "net_income": 21_893,
         "depreciation_and_amortization": 14_203,
         "operating_cash_flow": 41_565,
         "capital_expenditures": 26_642,
         "cash": 10_727,
         "debt": 6_596 + 3_542 + 34_624,
+        "shareholders_equity": 99_617,
+        "total_equity": 105_887,  # with the outside owners of Walmex and Flipkart
         "shares_outstanding": 7_972.402501,  # cover page
     },
 )
@@ -85,12 +98,16 @@ IBM = Report(  # no operating income line, and depreciation apart from amortizat
     printed={
         "revenue": 57_350,
         "operating_income": None,
+        "pretax_income": 4_837,
+        "income_tax": 124,
         "net_income": 5_743,
         "depreciation_and_amortization": 3_888 + 2_529,
         "operating_cash_flow": 12_796,
         "capital_expenditures": 2_062,
         "cash": 6_650,
         "debt": 6_787 + 44_917,
+        "shareholders_equity": 18_901,
+        "total_equity": 18_996,
         "shares_outstanding": 2_248.577848 - 1_350.509249,
     },
 )
@@ -101,12 +118,16 @@ ASML = Report(  # a foreign company: form 20-F, in euros
     printed={
         "revenue": 32_667.3,
         "operating_income": 11_301.4,
+        "pretax_income": 11_406.1,
+        "income_tax": 2_013.4,
         "net_income": 9_609.4,
         "depreciation_and_amortization": 1_025.9,
         "operating_cash_flow": 12_658.5,
         "capital_expenditures": 1_573.6,
         "cash": 12_916.0,
         "debt": 1_681.9 + 2_709.0,
+        "shareholders_equity": 19_612.2,
+        "total_equity": 19_612.2,
         "shares_outstanding": 385.417665,
     },
 )
@@ -163,12 +184,16 @@ def test_walmart_names_a_year_after_the_january_it_ends_in() -> None:
 APPLE_QUARTERS = {
     "revenue": (124_300, 95_359, 94_036, 416_161 - 313_695),
     "operating_income": (42_832, 29_589, 28_202, 133_050 - 100_623),
+    "pretax_income": (42_584, 29_310, 28_031, 132_729 - 99_925),
+    "income_tax": (6_254, 4_530, 4_597, 20_719 - 15_381),
     "net_income": (36_330, 24_780, 23_434, 112_010 - 84_544),
     "depreciation_and_amortization": (3_080, 5_741 - 3_080, 8_571 - 5_741, 11_698 - 8_571),
     "operating_cash_flow": (29_935, 53_887 - 29_935, 81_754 - 53_887, 111_482 - 81_754),
     "capital_expenditures": (2_940, 6_011 - 2_940, 9_473 - 6_011, 12_715 - 9_473),
     "cash": (30_299, 28_162, 36_269, 35_934),
     "debt": (1_995 + 10_848 + 83_956, 5_982 + 13_638 + 78_566, 9_923 + 9_345 + 82_430, 98_657),
+    "shareholders_equity": (66_758, 66_796, 65_830, 73_733),
+    "total_equity": (66_758, 66_796, 65_830, 73_733),
     "shares_outstanding": (15_040.731, 14_939.315, 14_856.722, 14_773.260),
 }
 
@@ -179,6 +204,32 @@ def test_quarterly_figures(metric: str) -> None:
     statements = quarterly_statements(history)
     values = [cell(statements, metric, f"Q{number} FY2025").value for number in (1, 2, 3, 4)]
     assert values == [pytest.approx(amount * 1e6, abs=1) for amount in APPLE_QUARTERS[metric]]
+
+
+def test_apple_returns_calculated_by_hand() -> None:
+    """From the two balance sheets and the income statement printed in the FY2025 report."""
+    _, history = read("AAPL")
+    ratios = calculate_ratios(annual_statements(history), history)
+    equity = (73_733 + 56_950) / 2
+    debt = (7_979 + 12_350 + 78_328 + 9_967 + 10_912 + 85_750) / 2
+    cash = (35_934 + 29_943) / 2
+    after_tax = 133_050 * (1 - 20_719 / 132_729)
+    expected = {
+        "tax_rate": 20_719 / 132_729,
+        "return_on_equity": 112_010 / equity,
+        "return_on_invested_capital": after_tax / (debt + equity - cash),
+        "debt_to_equity": 98_657 / 73_733,
+        "net_debt_to_ebitda": (98_657 - 35_934) / (133_050 + 11_698),
+    }
+    assert {name: ratios[name][-1].value for name in expected} == pytest.approx(expected)
+
+
+def test_a_fourth_quarter_uses_the_whole_year() -> None:
+    _, history = read("AAPL")
+    years = calculate_ratios(annual_statements(history), history)["net_debt_to_ebitda"]
+    quarters = calculate_ratios(quarterly_statements(history), history)["net_debt_to_ebitda"]
+    assert quarters[-1].period.quarter == 4
+    assert quarters[-1].value == pytest.approx(years[-1].value)
 
 
 def test_restated_figures() -> None:

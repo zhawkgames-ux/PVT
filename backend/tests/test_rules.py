@@ -195,6 +195,56 @@ class TestNetIncome:
         assert levels(found(rules.net_income(report))) == ["info"]
 
 
+class TestIncomeBeforeTaxAndTax:
+    def test_reported_directly(self) -> None:
+        report = facts(**{PRETAX: 100, "IncomeTaxExpenseBenefit": -5})
+        assert found(rules.pretax_income(report)).value == 100
+        assert found(rules.income_tax(report)).value == -5
+
+    def test_added_up_from_the_tax_note(self) -> None:
+        """Oracle tags income before tax only by region."""
+        before_tax = "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+        pick = found(
+            rules.pretax_income(facts(**{f"{before_tax}Domestic": 60, f"{before_tax}Foreign": 40}))
+        )
+        assert (pick.value, pick.formula) == (100, "Domestic + foreign income before tax")
+        assert missing(rules.pretax_income(facts(**{f"{before_tax}Domestic": 60})))
+
+
+class TestEquity:
+    TOTAL = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+
+    def test_own_shareholders_and_all_owners(self) -> None:
+        report = facts(**{"StockholdersEquity": 90, self.TOTAL: 100, "MinorityInterest": 10})
+        assert found(rules.shareholders_equity(report)).value == 90
+        assert found(rules.total_equity(report)).value == 100
+
+    def test_total_is_added_up_when_it_is_not_reported(self) -> None:
+        report = facts(StockholdersEquity=90, MinorityInterest=10)
+        assert found(rules.total_equity(report)).value == 100
+
+    def test_without_outside_owners_both_are_the_same(self) -> None:
+        pick = found(rules.total_equity(facts(StockholdersEquity=90, MinorityInterest=0)))
+        assert (pick.value, pick.formula) == (90, None)
+
+    @pytest.mark.parametrize(("outside", "level"), [(1, "info"), (30, "caution")])
+    def test_only_a_total(self, outside: float, level: str) -> None:
+        report = facts(**{self.TOTAL: 100, "MinorityInterest": outside})
+        pick = found(rules.shareholders_equity(report))
+        assert (pick.value, levels(pick)) == (100, [level])
+
+    def test_total_that_is_only_one_part(self) -> None:
+        """Nike, 2015: the tag for the total holds $1.2B of $12.7B."""
+        report = facts(**{"StockholdersEquity": 127, self.TOTAL: 12})
+        assert found(rules.total_equity(report)).value == 127
+
+    def test_negative_equity_is_a_real_figure(self) -> None:
+        assert found(rules.shareholders_equity(facts(StockholdersEquity=-5))).value == -5
+
+    def test_partnership(self) -> None:
+        assert found(rules.shareholders_equity(facts(PartnersCapital=70))).value == 70
+
+
 class TestDepreciationAndAmortization:
     find = staticmethod(rules.depreciation_and_amortization)
 

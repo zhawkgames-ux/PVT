@@ -2,7 +2,7 @@
 
 Companies file their statements with the SEC as tagged numbers ("XBRL"). The tags come from a list
 of thousands, and each company chooses its own. This document explains how the app turns them into
-nine metrics that mean the same thing for every company, how we checked the result, and where it's
+thirteen metrics that mean the same thing for every company, how we checked the result, and where it's
 still wrong.
 
 The code is in `backend/app/financials/`: the rules in `rules.py`, the rule for debt in `debt.py`.
@@ -20,18 +20,22 @@ The code is in `backend/app/financials/`: the rules in `rules.py`, the rule for 
 The rules rest on two measurements: which tags 5,156 companies used in their 2025 filings, and how
 the results compare with the printed statements of 134 companies.
 
-## The nine metrics
+## The thirteen metrics
 
 | Metric | What we look for | Why it isn't simple |
 | --- | --- | --- |
 | Revenue | `Revenues`, then the contract revenue and older sales tags | The most common tag covers 49% of companies. Many tag several totals. |
 | Operating income | `OperatingIncomeLoss` only | 19% of companies don't report it. |
+| Income before tax | Two tags, then domestic + foreign income from the tax note | Oracle tags it only by region. |
+| Income tax | `IncomeTaxExpenseBenefit` | 93% use this tag. The rest mostly pay no income tax. |
 | Net income | `NetIncomeLoss`, then `ProfitLoss` | 96% use the main tag. |
 | Depreciation and amortization | The largest combined tag, or depreciation + amortization | Combined tags are also used for parts of the total. |
 | Operating cash flow | `NetCashProvidedByUsedInOperatingActivities` | Close to universal. |
 | Capital expenditures | Eight tags in order of preference, plus three for drilling | Amazon, Verizon and Eli Lilly each use a different one. |
 | Cash | `CashAndCashEquivalentsAtCarryingValue`, then the total with restricted cash | 418 companies tag only the total. |
 | Debt | Current part + long-term part, then totals, then separate lines | No tag covers more than 36% of companies. |
+| Shareholders' equity | `StockholdersEquity`, then the total with outside owners | 94% use the main tag. |
+| Total equity | The total with outside owners, or the two parts added | Matters when others own part of a subsidiary (Walmart). |
 | Shares outstanding | Balance sheet count, then cover page, then the period's average | Some companies tag all shares ever issued. |
 
 ### Revenue
@@ -74,6 +78,12 @@ can't be smaller than one of its parts. 69 of 1,053 companies had a year in whic
 
 For banks and insurers a note says that their debt isn't comparable.
 
+### Equity
+There are two figures, because they answer different questions. *Shareholders' equity* belongs to the
+company's own shareholders and goes with net income. *Total equity* adds the share of outside owners
+in subsidiaries. It goes with operating income, which includes all of those subsidiaries' profit.
+Where a report has both and the outside owners' share, they added up in all 360 cases.
+
 ### Shares outstanding
 Counts stay as reported at the time, so a stock split shows up as a jump, with a note. If the
 balance sheet count equals all shares ever issued (Boeing: 1,012M, of which 785M are in investors'
@@ -92,6 +102,32 @@ hands) or was filed in the wrong scale, the cover page count is used.
   rounding, or fills a gap in a doubtful one. Corrected figures are marked, and the original is kept.
 - **One currency:** the one the company reports in. Nothing is converted.
 
+## Ratios
+
+The formulas are in `ratios.py`. The app shows each one with the amounts that went into it.
+
+| Ratio | Formula |
+| --- | --- |
+| Effective tax rate | Income tax ÷ income before tax |
+| Return on equity | Net income ÷ average shareholders' equity |
+| Return on invested capital | Operating income × (1 - tax rate) ÷ average of (debt + total equity - cash) |
+| Debt to equity | Debt ÷ shareholders' equity |
+| Net debt to EBITDA | (Debt - cash) ÷ (operating income + depreciation and amortization) |
+
+- **Average balances.** Income builds up over a year, so returns use the average of the balance at the
+  end of the year and the one a year before. The first year therefore has no return.
+- **Quarters** use the income of the last four quarters, so they compare directly with full years.
+- **Blank when meaningless**, with the reason: a return on negative equity, a multiple of negative
+  EBITDA, or return on invested capital in a year with a loss or a tax rate below 0% or above 50%.
+  Banks have only return on equity.
+- **Extreme values get a note.** Buybacks leave some companies with hardly any equity: AbbVie's return
+  on equity for 2025 is above 15,000%, which says nothing about its business.
+- **Only cash is subtracted from invested capital**, not other investments. For a company like Apple,
+  which holds large amounts of securities, the return would otherwise be even higher.
+
+Across 485 large companies, the typical (median) return on equity is 15%, return on invested capital
+12%, debt to equity 0.75 and net debt to EBITDA 2.2.
+
 ## Checks on the result
 
 The checks never change a number. They attach a note to it.
@@ -105,6 +141,7 @@ The checks never change a number. They attach a note to it.
 | Share count jumps | Stock splits, mergers |
 | Interest above half of the debt | Ford's 2019 report tags $0.6B of debt and $5.4B of interest |
 | Debt falls by over 95% in a year without a matching repayment | Ford 2018: $154B became $0.6B when the tags changed |
+| Equity above total assets | Mixed-up balance sheets after a reverse merger (SBC Medical, 2023) |
 | Four quarters that don't add up to the year | A quarterly report uses another definition |
 
 ## How well it works
@@ -114,7 +151,10 @@ statements in their reports. Revenue matched at all 129 companies where the app 
 equals a sum of printed lines at 110 of 134, and is blank at 10. Figures that didn't match
 automatically were reviewed by hand, and the real errors among them are listed below.
 
-**In the test suite.** `backend/tests/test_real_companies.py` compares all nine metrics with the
+Income before tax, income tax and both equity figures were compared with the latest reports of 64
+companies. Every figure the app showed was right. Income before tax was blank at two, income tax at one.
+
+**In the test suite.** `backend/tests/test_real_companies.py` compares all thirteen metrics with the
 printed amounts for Apple, JPMorgan Chase, Walmart, IBM and ASML.
 
 **Blank and doubtful figures**, over the full history of 407 companies:
@@ -123,12 +163,16 @@ printed amounts for Apple, JPMorgan Chase, Walmart, IBM and ASML.
 | --- | ---: | ---: | ---: | ---: |
 | Revenue | 3.9% | 0.7% | 4.5% | 0.7% |
 | Operating income | 23.8% | 2.6% | 24.9% | 2.8% |
+| Income before tax | 9.7% | 0.1% | 13.5% | 0.1% |
+| Income tax | 7.7% | 0.1% | 10.3% | 0.1% |
 | Net income | 0.3% | 0.3% | 0.1% | 0.2% |
 | Depreciation and amortization | 4.2% | 2.5% | 8.5% | 1.2% |
 | Operating cash flow | 0.5% | 0.4% | 1.8% | 0.1% |
 | Capital expenditures | 12.6% | 1.1% | 16.7% | 0.5% |
 | Cash | 6.5% | 0.4% | 0.7% | 0.0% |
 | Debt | 18.6% | 16.0% | 14.6% | 14.5% |
+| Shareholders' equity | 6.1% | 1.1% | 0.3% | 1.3% |
+| Total equity | 6.1% | 0.0% | 0.3% | 0.0% |
 | Shares outstanding | 14.1% | 7.2% | 1.8% | 8.0% |
 
 ## Known limits

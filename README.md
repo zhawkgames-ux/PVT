@@ -9,9 +9,8 @@ assistant that cites a source for every claim.
 
 ## Status
 
-**Phase 1 of 7, the application foundation, is complete. Phase 2, company financials, is in
-progress:** the SEC data integration, the Financials page with charts, and sector and
-industry work. More ratios are next ([roadmap](docs/ROADMAP.md)).
+**Phases 1 and 2 of 7 are complete:** the application foundation and company financials. Phase 3, the
+DCF valuation model, is next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
@@ -20,9 +19,9 @@ What works today:
   `BRK-B`, and `mcdonald's` finds MCDONALDS CORP.
 - **Company page**: ticker, name, exchange, sector, industry, SEC CIK and a link to the company's
   EDGAR filings, with tabs for the modules that later phases add.
-- **Financials page**: revenue, operating income, net income, depreciation and amortization,
-  operating cash flow, capital expenditures, cash, debt and shares outstanding, by year or quarter,
-  plus growth, margins, EBITDA, free cash flow and net debt.
+- **Financials page**: the main lines of the income statement, cash flow statement and balance sheet,
+  by year or quarter, plus growth, margins, EBITDA, free cash flow, net debt, return on equity,
+  return on invested capital and leverage.
 - **Charts** of revenue, margins, free cash flow, net income, cash and debt, for years or quarters.
 - **A source for every figure**: select a number to see the tags and amounts it consists of and a
   link to the filing. Doubtful figures carry a warning, and missing ones a reason.

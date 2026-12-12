@@ -57,6 +57,14 @@ def test_negative_amounts_that_should_be_positive() -> None:
     assert set(notes) == {"revenue FY2025", "capital_expenditures FY2025"}
 
 
+def test_equity_above_total_assets() -> None:
+    fine = year(2024).balances(Assets=100, StockholdersEquity=100)
+    wrong = year(2025).balances(Assets=100, StockholdersEquity=140)
+    notes = new_notes(fine, wrong)
+    assert set(notes) == {"shareholders_equity FY2025", "total_equity FY2025"}
+    assert "total assets" in notes["total_equity FY2025"][0]
+
+
 def test_a_loss_is_not_suspicious() -> None:
     assert new_notes(year(2025, NetIncomeLoss=-40, OperatingIncomeLoss=-30)) == {}
 

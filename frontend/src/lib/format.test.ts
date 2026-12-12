@@ -9,6 +9,7 @@ import {
   formatPercent,
   formatRelativeTime,
   formatScaled,
+  formatTableMultiple,
   formatTablePercent,
   formatUtcTimestamp,
   MISSING,
@@ -188,5 +189,11 @@ describe("formatCompactAmount", () => {
     [1_500, null, "1.5K"],
   ])("%s %s -> %s", (value, currency, expected) => {
     expect(formatCompactAmount(value, currency)).toBe(expected);
+  });
+});
+
+describe("formatTableMultiple", () => {
+  it("adds an x and puts negative multiples in parentheses", () => {
+    expect([2.43, -0.7, 0, null].map(formatTableMultiple)).toEqual(["2.4x", "(0.7x)", "0.0x", "—"]);
   });
 });

@@ -7,6 +7,7 @@ import {
   moveSelection,
   needsCaution,
   parseView,
+  periodText,
   rowValues,
   tableScales,
   viewHref,
@@ -41,9 +42,9 @@ function ratio(id: string, values: Array<number | null>): Ratio {
     id,
     label: id,
     unit: "percent",
+    meaning: "",
     formula: "",
-    inputs: [],
-    values: values.map((value) => ({ value, notes: [], missing_reason: null })),
+    values: values.map((value) => ({ value, inputs: [], notes: [], missing_reason: null })),
   };
 }
 
@@ -63,6 +64,12 @@ describe("buildRowGroups", () => {
       ["Income statement", ["revenue", "revenue_growth", "net_income", "net_margin"]],
       ["Balance sheet", ["cash"]],
     ]);
+  });
+
+  it("says that quarterly returns cover four quarters", () => {
+    const data = response([], [ratio("return_on_equity", [0.2])]);
+    expect(buildRowGroups(data)[0].title).toBe("Returns and leverage");
+    expect(buildRowGroups({ ...data, frequency: "quarterly" })[0].title).toMatch(/last four/);
   });
 
   it("still shows a metric it doesn't know", () => {
@@ -103,7 +110,7 @@ describe("markers", () => {
   it("recognizes restated figures; calculated ones never are", () => {
     expect(isRestated(figure(1))).toBe(false);
     expect(isRestated(figure(1, { restated_from: { value: 2, filing: "x" } }))).toBe(true);
-    expect(isRestated({ value: 1, notes: [], missing_reason: null })).toBe(false);
+    expect(isRestated({ value: 1, inputs: [], notes: [], missing_reason: null })).toBe(false);
   });
 });
 
@@ -160,5 +167,27 @@ describe("the view in the URL", () => {
 
   it("keeps the usual view's link short", () => {
     expect(viewHref("/x", { frequency: "annual", all: false })).toBe("/x");
+  });
+});
+
+describe("periodText", () => {
+  const quarter = {
+    key: "Q",
+    label: "Q2 FY2025",
+    start: "2025-04-01",
+    end: "2025-06-30",
+    fiscal_year: 2025,
+    quarter: 2,
+  };
+  const rowOf = (id: string) => buildRowGroups(response([], [ratio(id, [1])]))[0].rows[0];
+
+  it("names the day of a balance and the time span of income", () => {
+    expect(periodText(rowOf("debt_to_equity"), quarter)).toBe("At Jun 30, 2025");
+    expect(periodText(rowOf("net_margin"), quarter)).toBe("Apr 1, 2025 to Jun 30, 2025");
+  });
+
+  it("says that a quarterly return covers a year", () => {
+    expect(periodText(rowOf("return_on_equity"), quarter)).toBe("Four quarters to Jun 30, 2025");
+    expect(periodText(rowOf("return_on_equity"), { ...quarter, quarter: null })).toMatch(/ to /);
   });
 });

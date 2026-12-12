@@ -139,8 +139,12 @@ def test_ratios_have_a_formula_and_a_unit(api: MakeApi) -> None:
     body = api({COKE: coke()}).get("/api/companies/KO/financials").json()
     margin = next(ratio for ratio in body["ratios"] if ratio["id"] == "operating_margin")
     assert (margin["unit"], margin["formula"]) == ("percent", "Operating income ÷ revenue")
-    assert margin["inputs"] == ["operating_income", "revenue"]
+    assert margin["meaning"]
     assert margin["values"][1]["value"] == pytest.approx(0.28)
+    assert margin["values"][1]["inputs"] == [
+        {"metric": "operating_income", "label": "Operating income", "value": 14},
+        {"metric": "revenue", "label": "Revenue", "value": 50},
+    ]
 
 
 def test_number_of_periods(api: MakeApi) -> None:

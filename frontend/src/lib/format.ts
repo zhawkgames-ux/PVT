@@ -57,6 +57,13 @@ export function formatTablePercent(ratio: number | null | undefined): string {
   return text.endsWith(")") ? `${text.slice(0, -1)}%)` : `${text}%`;
 }
 
+/** 2.43 -> "2.4x" and -0.7 -> "(0.7x)", for tables. */
+export function formatTableMultiple(multiple: number | null | undefined): string {
+  if (!isPresent(multiple)) return MISSING;
+  const text = accounting(multiple, 1);
+  return text.endsWith(")") ? `${text.slice(0, -1)}x)` : `${text}x`;
+}
+
 function accounting(value: number, digits: number): string {
   const text = Math.abs(value).toLocaleString("en-US", {
     minimumFractionDigits: digits,

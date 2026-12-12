@@ -30,7 +30,7 @@ app keeps working on clearly labelled mock data. All checks pass.
 
 ---
 
-## Phase 2: Company financial profiles ← *in progress*
+## Phase 2: Company financial profiles (complete)
 
 **Goal:** trustworthy historical financials for companies that file with the SEC.
 
@@ -44,10 +44,10 @@ Part 1, data integration (complete, 2026-12-12)
 - [x] Financials page: annual and quarterly table, details of the selected figure
 - [x] Tests against the printed statements of five companies
 
-Part 2, the rest of the profile (in progress)
+Part 2, the rest of the profile (complete, 2026-12-12)
 - [x] Charts (Recharts): revenue, margins, free cash flow and net income, cash and debt
 - [x] Sector and industry from the SEC `submissions` API (the SEC's own groups, see D23)
-- [ ] More ratios: return on equity, return on invested capital, leverage
+- [x] More ratios: effective tax rate, return on equity, return on invested capital, debt to equity, net debt to EBITDA
 
 Later, if needed: IFRS tags for foreign companies; Alembic migrations once a table changes (D20).
 
@@ -65,7 +65,7 @@ Later, if needed: IFRS tags for foreign companies; Alembic migrations once a tab
 
 ---
 
-## Phase 3: DCF valuation model
+## Phase 3: DCF valuation model ← *next*
 
 **Goal:** an editable, transparent unlevered DCF.
 

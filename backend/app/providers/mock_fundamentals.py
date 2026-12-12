@@ -23,6 +23,7 @@ _YEARS = range(2020, 2026)  # fiscal years equal calendar years
 _QUARTER_SHARES = (0.23, 0.24, 0.25, 0.28)  # how a year's income spreads over its quarters
 _QUARTER_ENDS = ((3, 31), (6, 30), (9, 30), (12, 31))
 _MILLION = 1_000_000
+_TAX_RATE = 0.21
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,8 +111,12 @@ def _document(ticker: str, profile: _Profile) -> dict[str, Any]:
 def _yearly_flows(profile: _Profile, year: int) -> dict[str, float]:
     revenue = profile.revenue * (1 + profile.growth) ** (year - 2020)
     net_income = revenue * profile.net_margin - profile.yearly_loss
+    pretax_income = net_income / (1 - _TAX_RATE) if net_income > 0 else net_income
     depreciation = revenue * profile.depreciation
     flows = {
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+        "ExtraordinaryItemsNoncontrollingInterest": pretax_income,
+        "IncomeTaxExpenseBenefit": pretax_income - net_income,
         "NetIncomeLoss": net_income,
         "NetCashProvidedByUsedInOperatingActivities": net_income + depreciation,
     }
@@ -124,6 +129,8 @@ def _yearly_flows(profile: _Profile, year: int) -> dict[str, float]:
         flows["PaymentsToAcquirePropertyPlantAndEquipment"] = revenue * profile.capital_spending
     if profile.operating_margin is not None:
         flows["OperatingIncomeLoss"] = revenue * profile.operating_margin
+        if profile.debt:
+            flows["InterestExpense"] = flows["OperatingIncomeLoss"] - pretax_income
     elif profile.yearly_loss:
         flows["OperatingIncomeLoss"] = -profile.yearly_loss
     return flows
@@ -131,8 +138,10 @@ def _yearly_flows(profile: _Profile, year: int) -> dict[str, float]:
 
 def _balances(profile: _Profile, years: float) -> list[tuple[str, str, float]]:
     """Amounts at the end of a quarter, ``years`` after the start of 2020."""
+    assets = profile.revenue * 1.4 + profile.cash * 2
     balances = [
-        ("Assets", "USD", profile.revenue * 1.4 + profile.cash * 2),
+        ("Assets", "USD", assets),
+        ("StockholdersEquity", "USD", assets * (0.35 + 0.02 * years)),
         ("CashAndCashEquivalentsAtCarryingValue", "USD", profile.cash * (1 + 0.02 * years)),
         ("CommonStockSharesOutstanding", "shares", profile.shares * (1 - 0.01 * years)),
     ]

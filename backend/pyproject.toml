@@ -13,3 +13,4 @@ target-version = "py312"
 # E/W: style errors, F: real bugs (unused names...), I: import order, B: likely bugs,
 # UP: modern syntax, SIM: simplifications, RUF: ruff-specific checks
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+allowed-confusables = ["×"]  # the multiplication sign in formulas shown to the user

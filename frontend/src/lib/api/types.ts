@@ -116,8 +116,16 @@ export interface Metric {
   values: Figure[]; // one per period, in the same order
 }
 
+/** An amount that went into a ratio, such as "Average total debt". */
+export interface RatioInput {
+  metric: string; // id of the metric it comes from
+  label: string;
+  value: number | null;
+}
+
 export interface RatioValue {
   value: number | null;
+  inputs: RatioInput[];
   notes: Note[];
   missing_reason: string | null;
 }
@@ -125,9 +133,9 @@ export interface RatioValue {
 export interface Ratio {
   id: string;
   label: string;
-  unit: "currency" | "percent"; // percentages are fractions: 0.25 means 25%
+  unit: "currency" | "percent" | "multiple"; // percentages are fractions: 0.25 means 25%
+  meaning: string;
   formula: string;
-  inputs: string[]; // metric ids
   values: RatioValue[];
 }
 

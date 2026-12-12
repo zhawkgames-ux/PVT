@@ -19,6 +19,7 @@ import {
   formatDay,
   formatExactAmount,
   formatScaled,
+  formatTableMultiple,
   formatTablePercent,
 } from "@/lib/format";
 
@@ -237,6 +238,7 @@ function cellText(
   scales: { money: AmountScale; shares: AmountScale },
 ): string {
   if (row.unit === "percent") return formatTablePercent(value);
+  if (row.unit === "multiple") return formatTableMultiple(value);
   return formatScaled(value, row.unit === "shares" ? scales.shares : scales.money);
 }
 
@@ -248,9 +250,11 @@ function describeCell(data: FinancialsResponse, row: FinancialRow, column: numbe
       ? "not available"
       : row.unit === "percent"
         ? `${(cell.value * 100).toFixed(1)}%`
-        : row.unit === "shares"
-          ? `${formatExactAmount(cell.value, null)} shares`
-          : formatExactAmount(cell.value, data.currency);
+        : row.unit === "multiple"
+          ? `${cell.value.toFixed(1)} times`
+          : row.unit === "shares"
+            ? `${formatExactAmount(cell.value, null)} shares`
+            : formatExactAmount(cell.value, data.currency);
   const flags = [
     needsCaution(cell) ? ", read with caution" : "",
     isRestated(cell) ? ", restated" : "",

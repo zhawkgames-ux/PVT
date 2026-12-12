@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 2 (company financials), part 1 complete. This document describes the target system and marks
+> **Status:** Phase 2 (company financials) complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture

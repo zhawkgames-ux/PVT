@@ -149,8 +149,18 @@ class MetricModel(BaseModel):
         )
 
 
+class RatioInputModel(BaseModel):
+    metric: str = Field(examples=["debt"], description="Id of the metric the amount comes from.")
+    label: str = Field(
+        examples=["Average total debt"],
+        description="Says whether it's an average, a sum over four quarters or an earlier amount.",
+    )
+    value: float | None
+
+
 class RatioValueModel(BaseModel):
     value: float | None
+    inputs: list[RatioInputModel] = Field(description="The amounts that went into the formula.")
     notes: list[NoteModel]
     missing_reason: str | None
 
@@ -158,13 +168,11 @@ class RatioValueModel(BaseModel):
 class RatioModel(BaseModel):
     id: str = Field(examples=["operating_margin"])
     label: str
-    unit: Literal["currency", "percent"] = Field(
-        description="Percentages are fractions: 0.25 means 25%."
+    unit: Literal["currency", "percent", "multiple"] = Field(
+        description="Percentages are fractions: 0.25 means 25%. A multiple of 2.5 means 2.5x."
     )
+    meaning: str = Field(description="What the figure says, in one or two sentences.")
     formula: str
-    inputs: list[str] = Field(
-        examples=[["operating_income", "revenue"]], description="Ids of the metrics it's made of."
-    )
     values: list[RatioValueModel]
 
     @classmethod
@@ -173,11 +181,15 @@ class RatioModel(BaseModel):
             id=ratio.id,
             label=ratio.label,
             unit=ratio.unit,
+            meaning=ratio.meaning,
             formula=ratio.formula,
-            inputs=list(ratio.inputs),
             values=[
                 RatioValueModel(
                     value=cell.value,
+                    inputs=[
+                        RatioInputModel(metric=i.metric_id, label=i.label, value=i.value)
+                        for i in cell.inputs
+                    ],
                     notes=[NoteModel.from_note(note) for note in cell.notes],
                     missing_reason=cell.missing_reason,
                 )

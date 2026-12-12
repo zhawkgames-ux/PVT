@@ -65,6 +65,7 @@ def check_statements(statements: Statements, history: History) -> Statements:
         _share_count_jumps(statements),
         _debt_against_interest(statements, history),
         _debt_disappeared(statements, history),
+        _equity_above_assets(statements, history),
         _quarters_against_year(statements),
     )
     notes: dict[tuple[str, int], list[Note]] = defaultdict(list)
@@ -224,6 +225,24 @@ def _debt_disappeared(statements: Statements, history: History) -> Iterator[Find
                 "size. Part of the debt is probably missing here."
             )
             yield "debt", position, Note("caution", text)
+
+
+def _equity_above_assets(statements: Statements, history: History) -> Iterator[Finding]:
+    """Assets are paid for with debts and equity, so equity can't be the larger of the two.
+
+    After a merger in which the smaller company is the legal buyer, reports sometimes mix the two
+    companies' balance sheets (SBC Medical, 2023).
+    """
+    reports = {r.filing: r for r in (*history.annual_reports, *history.quarterly_reports)}
+    for metric_id in ("shareholders_equity", "total_equity"):
+        for position, cell in enumerate(statements.rows[metric_id]):
+            report = reports.get(cell.parts[0].fact.filing) if cell.parts else None
+            if report is None or cell.value is None:
+                continue
+            assets = report.values(cell.period.start, cell.period.end).get("Assets")
+            if assets is not None and cell.value > 1.001 * assets.value:
+                text = "Higher than the company's total assets, so one of the two must be wrong."
+                yield metric_id, position, Note("caution", text)
 
 
 def _quarters_against_year(statements: Statements) -> Iterator[Finding]:
