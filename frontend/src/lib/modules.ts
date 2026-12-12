@@ -68,7 +68,7 @@ export const COMPANY_MODULES: readonly CompanyModule[] = [
     label: "Research",
     description: "AI assistant that explains the data and cites a source for every claim.",
     phase: 6,
-    available: false,
+    available: true,
     segment: "research",
   },
 ];

@@ -415,6 +415,74 @@ export interface ValuationResponse {
   source: DataSource;
 }
 
+export type ResearchTopic =
+  | "performance"
+  | "changes"
+  | "business"
+  | "risks"
+  | "assumptions"
+  | "question";
+
+/** A stored figure inside an answer. The language model only chose which one to show. */
+export interface AnswerFigure {
+  id: string;
+  label: string;
+  period: string;
+  value: number;
+  unit: "currency" | "per_share" | "shares" | "percent" | "multiple";
+  page: "financials" | "dcf";
+  url: string | null; // the filing, for a figure taken from one
+  is_doubtful: boolean;
+}
+
+export interface AnswerClaim {
+  parts: Array<string | AnswerFigure>;
+  quotes: Array<{ text: string; section_title: string }>; // found word for word in the source
+}
+
+export interface ResearchAnswer {
+  id: number;
+  asked_at: string;
+  topic: ResearchTopic;
+  question: string;
+  claims: AnswerClaim[]; // empty when the sources gave no answer
+  removed: Record<string, number>; // claims that failed a check, by reason
+  left_out: string[];
+  report_url: string | null;
+  report_period_end: string | null;
+  currency: string | null;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null; // an estimate
+}
+
+export interface NotableChange {
+  metric_id: string;
+  label: string;
+  unit: "percent" | "currency" | "shares";
+  period: string;
+  before_period: string;
+  before: number;
+  after: number;
+  difference: number | null; // a fraction; null when the sign changed
+  kind: "points" | "percent";
+  threshold: number;
+  is_doubtful: boolean;
+}
+
+export interface ResearchResponse {
+  company: CompanyDetail;
+  currency: string | null;
+  report: { url: string; filed: string; period_end: string; sections: string[] } | null;
+  report_problem: string | null;
+  changes: NotableChange[];
+  message: string | null;
+  answers: ResearchAnswer[]; // newest first
+  assistant: { is_configured: boolean; model: string; used: number; limit: number };
+  source: DataSource;
+}
+
 export interface ExchangeCount {
   exchange: string;
   tickers: number;
@@ -438,4 +506,5 @@ export interface SystemStatus {
   sec_user_agent_configured: boolean;
   company_directory: CompanyDirectoryStatus;
   market_data: { provider_name: string; is_configured: boolean };
+  assistant: { is_configured: boolean; model: string; used: number; limit: number };
 }

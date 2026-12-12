@@ -103,6 +103,25 @@ function SourceList({ status }: { status: SystemStatus }) {
         {status.data_provider === "mock" || market.is_configured ? null : <PriceKeyHelp />}
       </SourceRow>
       <SourceRow
+        name="Claude"
+        badge={
+          status.assistant.is_configured ? (
+            <Badge tone="positive">Key set</Badge>
+          ) : (
+            <Badge>Optional</Badge>
+          )
+        }
+        description="Writes the answers on the Research page. Each question costs money, and needs an API key."
+      >
+        {status.assistant.is_configured ? (
+          <p>
+            {status.assistant.used} of {status.assistant.limit} questions used in the last 24 hours.
+          </p>
+        ) : (
+          <AssistantKeyHelp />
+        )}
+      </SourceRow>
+      <SourceRow
         name="Mock data"
         badge={
           source.is_mock ? <Badge tone="caution">In use</Badge> : <Badge>Standby</Badge>
@@ -169,6 +188,27 @@ export function PriceKeyHelp() {
       , add it to <code className="font-mono">backend/.env</code> as{" "}
       <code className="font-mono">FINNHUB_API_KEY=your_key</code>, and restart the backend. Until
       then you can enter prices by hand.
+    </p>
+  );
+}
+
+/** How to connect the assistant. */
+export function AssistantKeyHelp() {
+  return (
+    <p>
+      The assistant needs an API key from the{" "}
+      <a
+        href="https://platform.claude.com/settings/keys"
+        target="_blank"
+        rel="noreferrer"
+        className="text-accent hover:underline"
+      >
+        Claude Console
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      . Add it to <code className="font-mono">backend/.env</code> as{" "}
+      <code className="font-mono">ANTHROPIC_API_KEY=your_key</code> and restart the backend. Each
+      question costs money, roughly 10 to 50 US cents, and more for a very long report. Everything else works without it.
     </p>
   );
 }

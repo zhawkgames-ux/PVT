@@ -69,3 +69,14 @@ class SavedModel(Base):
     kind: Mapped[str] = mapped_column(String(16), primary_key=True)  # "dcf"
     content: Mapped[str] = mapped_column(Text)  # JSON, see app/services/saved_models.py
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+
+
+class ResearchAnswer(Base):
+    """One question to the assistant. Rows also count against the daily limit."""
+
+    __tablename__ = "research_answers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    company_key: Mapped[str] = mapped_column(String(32), index=True)  # like in saved_models
+    asked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)  # UTC
+    content: Mapped[str | None] = mapped_column(Text)  # JSON; None when there was no usable answer

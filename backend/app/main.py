@@ -21,10 +21,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
-from app.api.routes import companies, health, saved, valuation
+from app.api.routes import companies, health, research, saved, valuation
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.providers.base import CompanyDirectoryProvider, ProviderNotConfiguredError
+from app.providers.claude import ClaudeModel
 from app.providers.finnhub import FinnhubProvider
 from app.providers.mock import (
     MockCompanyDirectoryProvider,
@@ -33,16 +34,19 @@ from app.providers.mock import (
 )
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import (
+    SecAnnualReportProvider,
     SecCompanyDirectoryProvider,
     SecEdgarClient,
     SecFundamentalsProvider,
     SecProfileProvider,
 )
+from app.services.annual_reports import AnnualReportService
 from app.services.company_comps import CompsService
 from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
+from app.services.company_research import CompanyResearchService
 from app.services.company_valuation import CompanyValuationService
 from app.services.document_cache import DocumentCache
 from app.services.market_data import MarketDataService
@@ -67,6 +71,8 @@ class Services:
     profiles: CompanyProfileService
     market: MarketDataService
     saved_models: SavedModelsService
+    dcf: CompanyDcfService
+    research: CompanyResearchService
 
 
 def build_services(settings: Settings) -> Services:
@@ -131,7 +137,24 @@ def build_services(settings: Settings) -> Services:
         ),
     )
     saved_models = SavedModelsService(directory, session_factory)
-    return Services(directory, financials, profiles, market, saved_models)
+    dcf = CompanyDcfService(financials)
+    research = CompanyResearchService(
+        financials=financials,
+        dcf=dcf,
+        saved_models=saved_models,
+        reports=AnnualReportService(
+            SecAnnualReportProvider(client, disabled_reason=disabled_reason or ""),
+            DocumentCache(
+                session_factory,
+                max_age=PROFILE_MAX_AGE,
+                max_documents=settings.financials_cache_max_companies,
+            ),
+        ),
+        model=ClaudeModel(settings.anthropic_api_key, settings.research_model),
+        session_factory=session_factory,
+        daily_limit=settings.research_daily_limit,
+    )
+    return Services(directory, financials, profiles, market, saved_models, dcf, research)
 
 
 def create_app(
@@ -170,18 +193,19 @@ def create_app(
     app.state.settings = settings
     app.state.directory_service = directory
     app.state.financials_service = services.financials
-    dcf = CompanyDcfService(services.financials)
     comps = CompsService(services.financials, services.market)
-    app.state.dcf_service = dcf
+    app.state.dcf_service = services.dcf
+    app.state.research_service = services.research
     app.state.profile_service = services.profiles
     app.state.market_service = services.market
     app.state.comps_service = comps
     app.state.saved_models_service = services.saved_models
     app.state.valuation_service = CompanyValuationService(
-        dcf, comps, services.market, services.saved_models
+        services.dcf, comps, services.market, services.saved_models
     )
     app.include_router(health.router)
     app.include_router(companies.router)
+    app.include_router(research.router)
     app.include_router(saved.router)
     app.include_router(valuation.router)
 

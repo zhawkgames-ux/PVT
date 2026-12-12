@@ -6,10 +6,11 @@ Access policy:  https://www.sec.gov/os/accessing-edgar-data
     Requests without one are refused with HTTP 403 (we verified this).
   * At most 10 requests per second. ``SecEdgarClient`` spaces requests to stay below that.
 
-Three datasets are used:
+Four datasets are used:
   * the company ticker directory, one file mapping every ticker to a name, CIK and exchange;
   * Company Facts, one file per company with every number it tagged in its filings;
-  * Submissions, one file per company with its industry code and a list of its filings.
+  * Submissions, one file per company with its industry code and a list of its filings;
+  * the annual report (Form 10-K) itself, a web page, for its text.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Any
 
 import httpx2
 
+from app.filings.annual_report import read_sections
 from app.providers.base import (
     CompanyProfile,
     CompanyRecord,
@@ -66,6 +68,12 @@ SEC_EDGAR_INFO = ProviderInfo(
 def edgar_company_url(cik: str) -> str:
     """Link to a company's filing index on EDGAR."""
     return f"https://www.sec.gov/edgar/browse/?CIK={int(cik)}"
+
+
+def edgar_document_url(cik: str, accession: str, document: str) -> str:
+    """Link to one document of a filing."""
+    folder = accession.replace("-", "")
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{folder}/{document}"
 
 
 def edgar_filing_url(cik: str, accession: str) -> str:
@@ -271,6 +279,69 @@ class SecProfileProvider:
 
     def read_profile(self, content: bytes) -> CompanyProfile:
         return parse_company_profile(json.loads(content))
+
+
+class SecAnnualReportProvider:
+    """AnnualReportProvider backed by the 10-K documents on EDGAR.
+
+    Only the sections are passed on. The page itself can have more than 10 MB, nearly all of it
+    formatting.
+    """
+
+    info = SEC_EDGAR_INFO
+
+    def __init__(self, client: SecEdgarClient | None, *, disabled_reason: str = "") -> None:
+        self._client = client
+        self._disabled_reason = disabled_reason
+
+    def annual_report_url(self, company: CompanyRecord) -> str | None:
+        return SEC_SUBMISSIONS_URL.format(cik=company.cik) if company.cik else None
+
+    def fetch_annual_report(self, company: CompanyRecord) -> bytes:
+        if company.cik is None:
+            raise ProviderNotFoundError("This company has no SEC filer number.")
+        if self._client is None:
+            raise ProviderNotConfiguredError(self._disabled_reason or "SEC access is switched off.")
+        for cik in filter(None, (company.cik, PREDECESSOR_FILERS.get(company.cik))):
+            url = SEC_SUBMISSIONS_URL.format(cik=cik)
+            report = find_annual_report(self._client.get_json(url), url)
+            if report is None:
+                continue
+            address = edgar_document_url(cik, report["accession"], report.pop("document"))
+            html = self._client.get_bytes(address).decode("utf-8", errors="replace")
+            sections = [
+                {"id": section.id, "paragraphs": section.paragraphs}
+                for section in read_sections(html)
+            ]
+            return json.dumps({**report, "url": address, "sections": sections}).encode()
+        raise ProviderNotFoundError("The SEC has no recent annual report on Form 10-K.")
+
+
+def find_annual_report(payload: Any, url: str) -> dict[str, str] | None:
+    """The newest 10-K in a submissions document. It lists the newest filings first."""
+    try:
+        recent = payload["filings"]["recent"]
+        rows = zip(
+            recent["form"],
+            recent["accessionNumber"],
+            recent["filingDate"],
+            recent["reportDate"],
+            recent["primaryDocument"],
+            strict=True,
+        )
+        for form, accession, filed, period_end, document in rows:
+            # Not 10-K/A: amendments often contain only the part that changed.
+            if form in ("10-K", "10-KT") and document.lower().endswith((".htm", ".html")):
+                return {
+                    "form": form,
+                    "accession": accession,
+                    "filed": filed,
+                    "period_end": period_end,
+                    "document": document,
+                }
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise ProviderDataError(f"Unexpected SEC submissions format ({url}).") from exc
+    return None
 
 
 def parse_company_profile(payload: dict[str, Any]) -> CompanyProfile:

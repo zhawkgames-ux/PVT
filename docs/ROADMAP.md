@@ -125,22 +125,29 @@ Tests: scenario math by hand, ranges, saved entries giving the same value as the
 
 ---
 
-## Phase 6: AI research assistant ← *next*
+## Phase 6: AI research assistant (complete, 2026-12-12)
 
-- The LLM uses tools: it calls our API for every number instead of generating numbers itself.
-- Every claim cites a fact ID or filing URL, and the backend rejects answers without citations.
-- Filing text retrieval for the 10-K sections Business, Risk Factors and MD&A.
-- Features: explain historical performance, summarize filings, explain assumptions, investigate risks,
-  and flag unusual metric changes. The changes are detected deterministically and the AI explains them.
-- API key from an environment variable; usage limits.
+Method, checks, costs and limits: [RESEARCH.md](RESEARCH.md).
+
+- [x] Figures come from the backend: the model writes a placeholder, and the app fills in the stored value.
+      The plan was to let the model call our API; sending numbered figures needs one request instead of many (D34).
+- [x] Every claim needs a figure or a word-for-word quote. The backend leaves out claims that fail.
+- [x] Text of the 10-K sections Business, Risk Factors and MD&A.
+- [x] Explain performance, the business, risks and DCF assumptions, and answer free questions.
+- [x] Notable changes found by fixed rules, explained by the assistant.
+- [x] API key from an environment variable, a daily limit, and an estimated cost per answer.
+- [ ] Try it with the live API. Needs a key.
+
+Tests: every rule of the checks, sections and changes, the limit, and the request to Claude, without network.
 
 ---
 
-## Phase 7: Deployment and portfolio polish
+## Phase 7: Deployment and portfolio polish ← *next*
 
 - CI (GitHub Actions): run tests and lint on every push.
 - Postgres on a managed free tier, with Alembic migrations.
 - Deployment: frontend and backend on free or low-cost hosts, chosen when we get there. Dockerfile for the backend.
 - Share prices: Finnhub's free plan doesn't allow showing them to others. A public version has to leave
   them out, use the mock companies, or use a source that allows it.
+- A public version needs its own answer to who pays for the assistant, for example leaving it switched off.
 - README screenshots, a demo GIF and an architecture diagram.

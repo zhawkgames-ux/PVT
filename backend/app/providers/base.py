@@ -81,6 +81,24 @@ class ProviderNotFoundError(ProviderError):
     """The source answered that it has nothing for what we asked. This is not an outage."""
 
 
+class AnnualReportProvider(Protocol):
+    """A source of the text of annual reports."""
+
+    info: ProviderInfo
+
+    def annual_report_url(self, company: CompanyRecord) -> str | None:
+        """Where the list of a company's filings can be downloaded, recorded as provenance."""
+        ...
+
+    def fetch_annual_report(self, company: CompanyRecord) -> bytes:
+        """Download the latest report and return its sections as JSON text.
+
+        The layout is that of ``AnnualReport`` in app/services/annual_reports.py. Raise
+        ProviderNotFoundError when there is no such report.
+        """
+        ...
+
+
 class CompanyDirectoryProvider(Protocol):
     """A source that can list every company (security) it covers."""
 

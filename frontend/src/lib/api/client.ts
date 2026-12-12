@@ -18,6 +18,9 @@ import type {
   Frequency,
   PeersResponse,
   ProfileResponse,
+  ResearchAnswer,
+  ResearchResponse,
+  ResearchTopic,
   SavedKind,
   SavedResponse,
   SavedScenarios,
@@ -86,6 +89,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   if (!response.ok) {
     throw new ApiError(await readErrorMessage(response), response.status);
   }
+  if (response.status === 204) return null as T; // no content
   return (await response.json()) as T;
 }
 
@@ -184,6 +188,26 @@ export function saveModel(
       ? { method: "DELETE", headers }
       : { method: "PUT", headers, body: JSON.stringify(model) },
   );
+}
+
+/** Notable changes, the annual report and earlier answers. Costs nothing. */
+export function getResearch(ticker: string): Promise<ResearchResponse | null> {
+  return getForTicker<ResearchResponse>(ticker, "/research");
+}
+
+/** Asks the assistant. Every call is billed to the owner of the API key. */
+export function askAssistant(
+  ticker: string,
+  topic: ResearchTopic,
+  question = "",
+): Promise<ResearchAnswer> {
+  const path = `/api/companies/${encodeURIComponent(ticker)}/research`;
+  return apiPost<ResearchAnswer>(path, { topic, question });
+}
+
+export async function deleteAnswer(ticker: string, id: number): Promise<void> {
+  const path = `/api/companies/${encodeURIComponent(ticker)}/research/${id}`;
+  await request<null>(path, { method: "DELETE" });
 }
 
 export function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {

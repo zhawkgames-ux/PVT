@@ -3,15 +3,17 @@
 A research and valuation workspace for US public companies: dark, dense and keyboard-friendly.
 It has company search and up to 20 years of historical financials from SEC EDGAR, where every figure
 links to the filing it came from. It values companies with a DCF model, scenarios and comparable
-companies, side by side on one page. A research assistant that cites a source for every claim comes next.
+companies, side by side on one page. An optional AI research assistant has to prove every claim with a
+figure or a quote from the annual report.
 
 > Portfolio project, for research and education. Not investment advice.
 
 ## Status
 
-**Phases 1 to 5 of 7 are complete:** the application foundation, company financials, the DCF
-valuation model, comparable companies and the valuation page. Phase 6, the AI research assistant, is
-next ([roadmap](docs/ROADMAP.md)).
+**Phases 1 to 6 of 7 are complete:** the application foundation, company financials, the DCF
+valuation model, comparable companies, the valuation page and the research assistant. Phase 7,
+deployment and polish, is next ([roadmap](docs/ROADMAP.md)). The assistant hasn't been tried with the
+live Claude API yet, only with scripted answers.
 
 What works today:
 
@@ -33,6 +35,9 @@ What works today:
   per share they imply. Prices come from Finnhub or are entered by hand ([method](docs/COMPS.md)).
 - **Valuation page**: the DCF, bear and bull scenarios and the peers' multiples as ranges on one scale
   next to the share price, with a print version ([method](docs/VALUATION.md#the-valuation-page)).
+- **Research page**: notable changes found by fixed rules, and an assistant that answers from the company's
+  figures and its 10-K. The app fills in every figure itself, looks up every quote, and leaves out claims
+  that fail ([method](docs/RESEARCH.md)).
 - **Saving**: your DCF assumptions, peers, prices and scenarios are kept for each company.
 - **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
   help, and the module roadmap.
@@ -43,7 +48,8 @@ What works today:
 ## Quick start (macOS)
 
 Requirements: Python 3.12+, Node.js 24.15+ ([nvm](https://github.com/nvm-sh/nvm) reads `.nvmrc`), and
-`make` (included with the Xcode command line tools). No paid services. An API key is optional.
+`make` (included with the Xcode command line tools). Everything except the AI
+assistant is free, and API keys are optional.
 
 ```bash
 nvm install
@@ -67,6 +73,13 @@ it to the same file. The file is git-ignored, so the key stays on your computer:
 
 ```text
 FINNHUB_API_KEY=your_key
+```
+
+The assistant on the Research page is optional too, and **each question costs money**, roughly 10 to 50 US
+cents. It needs a key from the [Claude Console](https://platform.claude.com/settings/keys):
+
+```text
+ANTHROPIC_API_KEY=your_key
 ```
 
 Then start the two apps in two terminals:
@@ -97,7 +110,8 @@ Open <http://localhost:3000>. API documentation is at <http://localhost:3000/api
 
 ```text
 Browser ──► Next.js (frontend/, :3000) ──/api/*──► FastAPI (backend/, :8000) ──► SEC EDGAR
-            pages, UI, formatting                   providers · cache (SQLite) · calculations
+            pages, UI, formatting                   providers · cache (SQLite) · calculations      (and, with keys,
+                                                                               Finnhub and Claude)
 ```
 
 The browser only ever talks to Next.js, which forwards `/api/*` to FastAPI. The backend owns all
@@ -109,9 +123,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and
 
 - Real and mock data are never mixed, and mock data is always labelled.
 - A missing value is shown as `—`, never as `0`.
-- From Phase 3, valuation math runs only in the backend's tested `finance/` module. The AI
-  assistant (Phase 6) may explain numbers but never produces them, and cites a source for
-  every claim.
+- Valuation math runs only in the backend's tested `finance/` module. The AI assistant may
+  explain numbers but never produces them, and claims without a checked source aren't shown.
 - Every reported figure can be traced to a filing. How SEC tags become standard metrics, how that was
   checked and where it's still wrong: [docs/DATA_MAPPING.md](docs/DATA_MAPPING.md).
 - Assumptions are inputs you can edit, not facts.

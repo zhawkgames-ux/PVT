@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     )
     quote_max_age_minutes: float = Field(default=15.0, gt=0)
 
+    anthropic_api_key: str = Field(
+        default="",
+        repr=False,
+        description="Key for the research assistant. Each question is billed to its owner.",
+    )
+    research_model: str = "claude-opus-5-5"
+    research_daily_limit: int = Field(
+        default=20, ge=0, description="Most questions within 24 hours, as a limit on costs."
+    )
+
     directory_max_age_hours: float = Field(default=24.0, gt=0)
     financials_max_age_hours: float = Field(default=24.0, gt=0)
     financials_cache_max_companies: int = Field(

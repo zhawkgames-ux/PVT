@@ -31,6 +31,7 @@ function statusWith(source: Partial<DataSource>): SystemStatus {
       last_error: null,
     },
     market_data: { provider_name: "Finnhub", is_configured: false },
+    assistant: { is_configured: false, model: "test-model", used: 0, limit: 20 },
   };
 }
 

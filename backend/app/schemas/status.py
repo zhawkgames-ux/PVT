@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.config import DataProviderName
 from app.schemas.common import DataSource
+from app.schemas.research import AssistantModel
 
 
 class ExchangeCount(BaseModel):
@@ -38,3 +39,4 @@ class SystemStatus(BaseModel):
     sec_user_agent_configured: bool
     company_directory: CompanyDirectoryStatus
     market_data: MarketDataStatus
+    assistant: AssistantModel

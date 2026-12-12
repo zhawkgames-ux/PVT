@@ -27,16 +27,21 @@ from app.providers.mock import (
 )
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import parse_ticker_directory
+from app.services.annual_reports import AnnualReportService
+from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
+from app.services.company_research import CompanyResearchService
 from app.services.document_cache import DocumentCache
 from app.services.market_data import MarketDataService
 from app.services.saved_models import SavedModelsService
 from tests.fakes import (
+    FakeAnnualReportProvider,
     FakeClock,
     FakeDirectoryProvider,
     FakeFundamentalsProvider,
+    FakeLanguageModel,
     FakeMarketDataProvider,
     FakeProfileProvider,
 )
@@ -139,6 +144,8 @@ def make_client(
         fundamentals: FakeFundamentalsProvider | None = None,
         profiles: FakeProfileProvider | None = None,
         market: FakeMarketDataProvider | None = None,
+        reports: FakeAnnualReportProvider | None = None,
+        model: FakeLanguageModel | None = None,
         **service_kwargs: Any,
     ) -> TestClient:
         settings = Settings(
@@ -169,9 +176,22 @@ def make_client(
         )
         financials = make_financials(directory, fundamentals)
         saved_models = SavedModelsService(directory, session_factory, clock=clock)
+        dcf = CompanyDcfService(financials)
+        research = CompanyResearchService(
+            financials=financials,
+            dcf=dcf,
+            saved_models=saved_models,
+            reports=AnnualReportService(reports or FakeAnnualReportProvider(), cache),
+            model=model or FakeLanguageModel(),
+            session_factory=session_factory,
+            daily_limit=3,
+            clock=clock,
+        )
         app = create_app(
             settings,
-            services=Services(directory, financials, profile_service, market_service, saved_models),
+            services=Services(
+                directory, financials, profile_service, market_service, saved_models, dcf, research
+            ),
             refresh_on_startup=False,
         )
         return TestClient(app, raise_server_exceptions=raise_server_exceptions)

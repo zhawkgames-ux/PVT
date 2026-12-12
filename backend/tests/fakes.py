@@ -13,6 +13,7 @@ from app.providers.base import (
     ProviderNotFoundError,
     Quote,
 )
+from app.providers.claude import AnswerFormat, ClaimFormat, ModelAnswer, Usage
 from app.providers.finnhub import FINNHUB_INFO
 from app.providers.sec_edgar import (
     SEC_COMPANY_FACTS_URL,
@@ -154,3 +155,58 @@ class FakeMarketDataProvider:
 
     def read_peers(self, content: bytes) -> list[str]:
         return json.loads(content)
+
+
+class FakeAnnualReportProvider:
+    """Stands in for the 10-K documents on EDGAR: one report per CIK."""
+
+    info = SEC_EDGAR_INFO
+
+    def __init__(
+        self, reports: dict[str, dict[str, Any]] | None = None, error: ProviderError | None = None
+    ) -> None:
+        self.reports = reports or {}
+        self.error = error
+
+    def annual_report_url(self, company: CompanyRecord) -> str:
+        return SEC_SUBMISSIONS_URL.format(cik=company.cik)
+
+    def fetch_annual_report(self, company: CompanyRecord) -> bytes:
+        if self.error is not None:
+            raise self.error
+        if company.cik not in self.reports:
+            raise ProviderNotFoundError("No annual report.")
+        return json.dumps(self.reports[company.cik]).encode()
+
+
+class FakeLanguageModel:
+    """Answers with fixed claims, given as (text, quotes), and keeps what it was asked."""
+
+    name = "test-model"
+
+    def __init__(
+        self,
+        claims: list[tuple[str, list[str]]] | None = None,
+        *,
+        answered: bool = True,
+        error: ProviderError | None = None,
+        is_configured: bool = True,
+    ) -> None:
+        self.claims = claims or []
+        self.answered = answered
+        self.error = error
+        self.is_configured = is_configured
+        self.requests: list[dict[str, str]] = []
+
+    def ask(
+        self, *, instructions: str, sources: str, question: str, more_to_come: bool
+    ) -> ModelAnswer:
+        self.requests.append(
+            {"instructions": instructions, "sources": sources, "question": question}
+        )
+        if self.error is not None:
+            raise self.error
+        claims = [ClaimFormat(text=text, quotes=quotes) for text, quotes in self.claims]
+        return ModelAnswer(
+            AnswerFormat(answered=self.answered, claims=claims), self.name, Usage(1000, 200, 0.01)
+        )

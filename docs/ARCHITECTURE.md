@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 5 (valuation dashboard) complete. This document describes the target system and marks
+> **Status:** Phase 6 (research assistant) complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture
@@ -115,6 +115,15 @@ calculation.
    assumptions and suggested peers.
 3. Editing a scenario sends the same request with the scenarios in it. They are stored only on Save.
 
+### What happens on the Research page
+
+1. `GET /api/companies/AAPL/research` returns the notable changes, the state of the annual report and earlier
+   answers. `AnnualReportService` downloads the 10-K, keeps only the three sections, and stores them for seven days.
+2. A question goes to `POST` on the same address. `CompanyResearchService` numbers the figures, asks Claude
+   once, and passes each claim through `research/check.py`. Only checked claims are stored and returned.
+3. One question at a time, and at most `RESEARCH_DAILY_LIMIT` within 24 hours. Next.js waits up to 250 seconds
+   for an answer (`proxyTimeout`).
+
 ### Sector and industry
 
 The Overview page asks for `GET /api/companies/AAPL/profile` separately, so a problem there never
@@ -134,7 +143,8 @@ supports:
 | `FundamentalsProvider`: reported statement facts | P2 | `SecFundamentalsProvider` ✓, `MockFundamentalsProvider` ✓ |
 | `CompanyProfileProvider`: sector and industry | P2 | `SecProfileProvider` ✓, `MockCompanyProfileProvider` ✓ |
 | `MarketDataProvider`: prices, for market cap and multiples | P4 | ✓ Finnhub (optional key), mock |
-| `FilingDocumentsProvider`: filing text, for the AI assistant | P6 | SEC EDGAR archives (planned) |
+| `AnnualReportProvider`: text of the 10-K, for the assistant | P6 | `SecAnnualReportProvider` ✓ |
+| `LanguageModel`: answers from given sources | P6 | `ClaudeModel` ✓ (optional key) |
 
 ```python
 class CompanyDirectoryProvider(Protocol):
@@ -180,12 +190,13 @@ These rules apply to every phase. Code review should reject changes that break t
    editable *assumptions*, labelled as such, and the way their defaults are derived is documented
    (for example, "3-year average EBIT margin").
 9. **Calculations are deterministic.** The same inputs always produce the same outputs. Valuation
-   math lives in `backend/app/finance/` as pure, unit-tested functions. The AI assistant (Phase 6)
-   may explain results but never produces valuation numbers, and must cite its sources.
+   math lives in `backend/app/finance/` as pure, unit-tested functions. The AI assistant may
+   explain results but never produces numbers. Claims without a checked source are left out
+   ([RESEARCH.md](RESEARCH.md)).
 
 ## 5. Folder structure
 
-`✓` = exists now; `P2`–`P6` = added in that phase.
+`✓` = exists now.
 
 ```text
 .
@@ -196,6 +207,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   ├── ROADMAP.md               ✓ milestone plan + checklists
 │   ├── DATA_MAPPING.md          ✓ from SEC tags to standard metrics, accuracy, known limits
 │   ├── COMPS.md                 ✓ comparable companies: formulas, prices, limits
+│   ├── RESEARCH.md              ✓ the assistant: sources, checks, costs, limits
 │   ├── VALUATION.md             ✓ the DCF model: formulas, starting assumptions, limits
 │   └── DECISIONS.md             ✓ why we chose what we chose
 ├── backend/
@@ -210,11 +222,13 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   ├── cli.py               ✓ maintenance commands (refresh the cache)
 │   │   ├── api/
 │   │   │   ├── deps.py          ✓ FastAPI dependencies
-│   │   │   └── routes/          ✓ health.py, companies.py, saved.py, valuation.py
+│   │   │   └── routes/          ✓ health.py, companies.py, research.py, saved.py, valuation.py
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
-│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, company_valuation.py, saved_models.py, market_data.py, document_cache.py
-│   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py, finnhub.py
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, company_valuation.py, company_research.py, annual_reports.py, saved_models.py, market_data.py, document_cache.py
+│   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py, finnhub.py, claude.py
 │   │   ├── db/                  ✓ models.py, session.py
+│   │   ├── filings/             ✓ annual_report.py: sections of a 10-K
+│   │   ├── research/            ✓ facts.py, changes.py, questions.py, check.py (decides which claims are shown)
 │   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios, valuation_items
 │   │   └── finance/             ✓ latest.py, dcf.py, starting_point.py, scenarios.py, comps.py (pure functions)
 │   └── tests/
@@ -230,7 +244,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── not-found.tsx    ✓ 404 page
         │   ├── error.tsx        ✓ last-resort error page (expected errors are shown in place)
         │   └── companies/[ticker]/
-        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · ✓ comps/ · ✓ valuation/ · P6 research/
+        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · ✓ comps/ · ✓ valuation/ · ✓ research/
         │       └── not-found.tsx ✓ unknown ticker
         ├── components/
         │   ├── layout/          ✓ AppShell, TopBar, Sidebar (drawer on mobile), StatusBar, DataModeBadge
@@ -240,6 +254,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── financials/      ✓ charts, table, details of the selected figure, notes
         │   ├── comps/           ✓ table of peers, values at their multiples, chart
         │   ├── valuation/       ✓ ranges by method, scenarios, summary
+        │   ├── research/        ✓ notable changes, questions, answers with their sources
         │   ├── dcf/             ✓ projection, assumptions, steps to the value per share, sensitivity
         │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, sector and industry, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
@@ -252,6 +267,7 @@ These rules apply to every phase. Code review should reject changes that break t
             ├── dcf.ts           ✓ the DCF form: entries, missing values, and the request to the backend
             ├── format.ts        ✓ number and date formatting
             ├── modules.ts       ✓ navigation config: modules and their phases
+            ├── research.ts      ✓ the Research page: questions, labels, figures
             ├── saved.ts         ✓ whether the entries on a page are the saved ones
             ├── valuation.ts     ✓ the Valuation page: scale, labels, and the scenario form
             └── recent-companies.ts ✓ recently-viewed list logic
@@ -271,6 +287,9 @@ All configuration comes from environment variables. For local development, put t
 | `FINANCIALS_CACHE_MAX_COMPANIES` | backend | `300` | Companies to keep; the oldest downloads are dropped |
 | `FINNHUB_API_KEY` | backend | *(empty)* | Optional. Share prices and suggested peers; without it, prices are entered by hand |
 | `QUOTE_MAX_AGE_MINUTES` | backend | `15` | Ask for a share price again after this many minutes |
+| `ANTHROPIC_API_KEY` | backend | *(empty)* | Optional. The research assistant; **each question is billed** |
+| `RESEARCH_MODEL` | backend | `claude-opus-5-5` | The language model that answers |
+| `RESEARCH_DAILY_LIMIT` | backend | `20` | Most questions within 24 hours |
 | `DATABASE_URL` | backend | SQLite at `backend/data/terminal.db` | Any SQLAlchemy URL; Postgres later |
 | `API_BASE_URL` | frontend | `http://127.0.0.1:8000` | Where Next.js sends `/api/*` requests |
 
@@ -284,6 +303,7 @@ All configuration comes from environment variables. For local development, put t
 - **Tables (P5):** `saved_models` holds what the user saved: one JSON text per company and kind.
   **Unlike everything else in the file, it can't be downloaded again.** Deleting
   `backend/data/terminal.db` deletes it. Entries for demo companies are stored under `mock:`.
+- **Tables (P6):** `research_answers` holds the answers as they were shown, and counts questions for the limit.
 - **Planned:** Alembic migrations once an existing table changes (D20).
 
 ## 8. Testing strategy

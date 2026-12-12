@@ -223,3 +223,23 @@ points to the old one; old entries are never rewritten.
 ### D33. No average of all methods and no price target
 - **Why:** an average needs weights that nobody can justify, and one number hides how much the methods
   disagree. The page counts how many ranges the share price is below, within or above.
+
+### D34. The assistant gets all sources in one request and answers with claims that are checked
+- **Choice:** numbered figures and report sections go into one request. The answer is a list of claims,
+  which ordinary code checks before anyone sees them ([RESEARCH.md](RESEARCH.md)).
+- **Why:** asking a model to be careful isn't a guarantee. With placeholders it can't get a figure wrong,
+  and a quote is either in the report or not. One request also has a predictable cost.
+- **Alternatives:** letting the model call our API needs several requests per question and still lets it
+  write a wrong number afterwards. A search index (embeddings) helps with many documents. Here it is one
+  report, and it fits.
+- **Cost:** correct claims are lost when the wording of a quote differs slightly.
+
+### D35. Claude through the official SDK, with a key only from this app's settings
+- **Why a key and nothing else:** the SDK would also use other credentials it finds on the computer. A
+  program that spends money per question must not choose an account by itself.
+- **Model:** `claude-opus-5-5`, changeable with `RESEARCH_MODEL`. If a safety filter declines a question, the
+  API may pass it to another Claude model ("fallbacks"). The answer shows which model wrote it.
+
+### D36. Notable changes come from fixed rules, not from the model
+- **Why:** the same figures always give the same list, for free and without a key, and the limits can be
+  discussed. The assistant only looks for the company's explanation.

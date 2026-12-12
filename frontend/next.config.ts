@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiBaseUrl}/api/:path*` }];
   },
+  // The research assistant can take minutes. The default would give up after 30 seconds.
+  experimental: { proxyTimeout: 250_000 },
   turbopack: {
     rules: {
       "*.css": {
