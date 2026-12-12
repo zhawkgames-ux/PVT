@@ -126,13 +126,29 @@ class TestDebtAgainstInterest:
 
     def test_debt_repaid_during_the_year(self) -> None:
         earlier = year(2024, InterestExpense=4).balances(Assets=2_000, LongTermDebt=80)
-        repaid = year(2025, InterestExpense=3).balances(Assets=2_000, LongTermDebt=0)
+        repaid = year(2025, InterestExpense=3, RepaymentsOfDebt=80).balances(
+            Assets=2_000, LongTermDebt=0
+        )
         assert new_notes(earlier, repaid) == {}
 
     def test_interest_too_small_to_matter(self) -> None:
         """NVIDIA 2013: no debt, and $3M of interest on leases at a revenue of $4.3B."""
         report = year(2025, Revenues=4_280, InterestExpense=3)
         assert new_notes(report.balances(Assets=6_412, LongTermDebt=0)) == {}
+
+    def test_debt_that_disappears_without_a_repayment(self) -> None:
+        """Ford 2018: $154B of debt became $0.6B, because the company changed its tags."""
+        before = year(2024, Revenues=156_776).balances(Assets=1, LongTermDebt=154_287)
+        after = year(2025, Revenues=160_338).balances(Assets=1, LongTermDebtNoncurrent=600)
+        notes = new_notes(before, after)
+        assert list(notes) == ["debt FY2025"]
+        assert "no repayment of that size" in notes["debt FY2025"][0]
+
+    def test_debt_that_was_repaid(self) -> None:
+        """Meta 2013."""
+        before = year(2024, Revenues=5_089).balances(Assets=1, LongTermDebt=1_500)
+        after = year(2025, Revenues=7_872, RepaymentsOfDebt=1_500)
+        assert new_notes(before, after.balances(Assets=1, LongTermDebt=0)) == {}
 
     def test_banks_also_pay_interest_on_deposits(self) -> None:
         report = year(2025, InterestExpense=54, NoninterestIncome=20)

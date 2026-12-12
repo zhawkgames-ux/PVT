@@ -44,8 +44,8 @@ Part 1, data integration (complete, 2026-12-12)
 - [x] Financials page: annual and quarterly table, details of the selected figure
 - [x] Tests against the printed statements of five companies
 
-Part 2, the rest of the profile (next)
-- [ ] Charts (Recharts): revenue and margins, net income, free cash flow, cash and debt
+Part 2, the rest of the profile (in progress)
+- [x] Charts (Recharts): revenue, margins, free cash flow and net income, cash and debt
 - [ ] Sector and industry from the SEC `submissions` API
 - [ ] More ratios: return on equity, return on invested capital, leverage
 

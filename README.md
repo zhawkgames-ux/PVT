@@ -10,8 +10,8 @@ assistant that cites a source for every claim.
 ## Status
 
 **Phase 1 of 7, the application foundation, is complete. Phase 2, company financials, is in
-progress:** the SEC data integration and the Financials page work; charts and sector data are next
-([roadmap](docs/ROADMAP.md)).
+progress:** the SEC data integration, the Financials page and its charts work. Sector data and more
+ratios are next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
@@ -23,6 +23,7 @@ What works today:
 - **Financials page**: revenue, operating income, net income, depreciation and amortization,
   operating cash flow, capital expenditures, cash, debt and shares outstanding, by year or quarter,
   plus growth, margins, EBITDA, free cash flow and net debt.
+- **Charts** of revenue, margins, free cash flow, net income, cash and debt, for years or quarters.
 - **A source for every figure**: select a number to see the tags and amounts it consists of and a
   link to the filing. Doubtful figures carry a warning, and missing ones a reason.
 - **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
@@ -101,9 +102,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and
 
 ## Tech stack
 
-Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Vitest — Python 3.12 · FastAPI · Pydantic ·
-SQLAlchemy · Pandas · SQLite (PostgreSQL later) · pytest · Ruff. Recharts arrives with the first
-charts, later in Phase 2.
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Recharts · Vitest — Python 3.12 ·
+FastAPI · Pydantic · SQLAlchemy · Pandas · SQLite (PostgreSQL later) · pytest · Ruff.
 
 ## Data sources
 

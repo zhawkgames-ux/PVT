@@ -138,3 +138,13 @@ points to the old one; old entries are never rewritten.
 - **Why:** ratios are calculations on columns, and pandas carries missing values through them. The
   mapping is a series of decisions about single figures that must keep their source, which plain
   typed objects express more clearly.
+
+### D22. Recharts, with separate charts for revenue and margins
+- **Why Recharts:** the planned library. It's made for React and can be used with the keyboard.
+- **Why separate charts:** one chart with two scales suggests relationships that only come from how the
+  scales line up.
+- **Gaps:** a missing figure and a bar of height zero look the same, so each chart says in words what is
+  missing or doubtful. More than 30 periods with two series become lines, because bars get too thin.
+- **Colors:** blue and magenta, checked for color-blind readers. Green, red and amber keep their meaning.
+- **Cost:** `react-is` is pinned to the React version, because Recharts would otherwise get an old one
+  that doesn't recognize React 19 elements. Update the two together.

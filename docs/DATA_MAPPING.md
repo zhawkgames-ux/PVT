@@ -104,6 +104,7 @@ The checks never change a number. They attach a note to it.
 | The tag changed and the amount moved a lot | A different line may have been used |
 | Share count jumps | Stock splits, mergers |
 | Interest above half of the debt | Ford's 2019 report tags $0.6B of debt and $5.4B of interest |
+| Debt falls by over 95% in a year without a matching repayment | Ford 2018: $154B became $0.6B when the tags changed |
 | Four quarters that don't add up to the year | A quarterly report uses another definition |
 
 ## How well it works
@@ -127,7 +128,7 @@ printed amounts for Apple, JPMorgan Chase, Walmart, IBM and ASML.
 | Operating cash flow | 0.5% | 0.4% | 1.8% | 0.1% |
 | Capital expenditures | 12.6% | 1.1% | 16.7% | 0.5% |
 | Cash | 6.5% | 0.4% | 0.7% | 0.0% |
-| Debt | 18.6% | 15.8% | 14.6% | 14.4% |
+| Debt | 18.6% | 16.0% | 14.6% | 14.5% |
 | Shares outstanding | 14.1% | 7.2% | 1.8% | 8.0% |
 
 ## Known limits
@@ -143,12 +144,12 @@ instead of figures. Foreign companies that do use US rules have annual figures o
 
 | Company | Figure | App | Report | Warned? |
 | --- | --- | ---: | ---: | --- |
-| Ford | Debt FY2019, FY2020 | 600, 471 | far higher | Yes |
+| Ford | Debt FY2018 to FY2020 | 600, 600, 471 | far higher | Yes |
 | IBM | Debt FY2019 | 70,421 | about 62,900 | Yes |
 | Saul Centers | Debt FY2025 | 1,815.5 | about 1,600 | Yes |
 | Cisco | D&A FY2026 | 1,616 | 2,540 | Yes |
 | Brown-Forman | Revenue before FY2019, includes excise tax (FY2018) | 4,201 | 3,248 | **No** |
-| PG&E | Debt FY2019, reclassified during bankruptcy | 0 | far higher | **No** |
+| PG&E | Debt FY2019, reclassified during bankruptcy | 0 | far higher | Yes |
 | Ford | D&A FY2025, includes write-downs | 15,974 | lower | **No** |
 | GE | D&A FY2025, amortization of 357 left out | 863 | 1,220 | **No** |
 | Microsoft | D&A FY2026 | 39,000 | 38,534 | **No** |

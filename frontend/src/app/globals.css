@@ -5,7 +5,7 @@
  * Each color becomes Tailwind utilities, e.g. --color-ink-muted -> text-ink-muted, border-ink-muted.
  * Semantic rule: green/red are reserved for positive/negative values and health states;
  * amber ("caution") marks data to be careful with (mock, stale or doubtful) and must never be
- * used decoratively.
+ * used decoratively. Chart series have their own colors, checked for color-blind readers.
  */
 @theme {
   --color-canvas: #0b0e13; /* app background */
@@ -20,6 +20,8 @@
   --color-up: #2fbf71; /* positive values, healthy status */
   --color-down: #f25f5c; /* negative values, errors */
   --color-caution: #f0b43c; /* mock, stale or doubtful data */
+  --color-series-1: #338ced; /* charts, first series */
+  --color-series-2: #e24d8b; /* charts, second series */
 }
 
 @theme inline {

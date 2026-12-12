@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   amountScale,
+  formatCompactAmount,
   formatCount,
   formatDay,
   formatExactAmount,
@@ -173,5 +174,19 @@ describe("formatRelativeTime", () => {
   it("dashes out missing or unparseable timestamps", () => {
     expect(formatRelativeTime(null, now)).toBe(MISSING);
     expect(formatRelativeTime("garbage", now)).toBe(MISSING);
+  });
+});
+
+describe("formatCompactAmount", () => {
+  it.each([
+    [416_161_000_000, "USD", "$416.2B"],
+    [400_000_000_000, "USD", "$400B"],
+    [-1_250_000, "USD", "-$1.3M"],
+    [32_667_300_000, "EUR", "€32.7B"],
+    [0, "USD", "$0"],
+    [null, "USD", "—"],
+    [1_500, null, "1.5K"],
+  ])("%s %s -> %s", (value, currency, expected) => {
+    expect(formatCompactAmount(value, currency)).toBe(expected);
   });
 });

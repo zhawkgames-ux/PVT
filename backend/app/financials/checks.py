@@ -18,7 +18,7 @@ from itertools import chain, pairwise
 from app.financials.facts import CompanyFacts
 from app.financials.periods import History, Period
 from app.financials.picks import Note, Pick
-from app.financials.rules import METRICS, interest_expense
+from app.financials.rules import METRICS, debt_repaid, interest_expense
 from app.financials.statements import FULL_YEAR_MINUS_NINE_MONTHS, Cell, Statements
 
 Finding = tuple[str, int, Note]  # metric id, position of the period, what to say about it
@@ -64,6 +64,7 @@ def check_statements(statements: Statements, history: History) -> Statements:
         _switched_lines(statements, history),
         _share_count_jumps(statements),
         _debt_against_interest(statements, history),
+        _debt_disappeared(statements, history),
         _quarters_against_year(statements),
     )
     notes: dict[tuple[str, int], list[Note]] = defaultdict(list)
@@ -184,6 +185,43 @@ def _debt_against_interest(statements: Statements, history: History) -> Iterator
             text = (
                 "Interest expense is more than half of this amount. Part of the debt is probably "
                 "missing here, or the company pays interest on something else, such as leases."
+            )
+            yield "debt", position, Note("caution", text)
+
+
+def _debt_disappeared(statements: Statements, history: History) -> Iterator[Finding]:
+    """Debt fell by more than 95% within a year, without a repayment that explains it.
+
+    In 2018 Ford began to tag $0.6B instead of $154B, and PG&E's debt was moved to another line
+    during its bankruptcy in 2019. Meta really repaid its $1.5B in 2013, which its cash flow
+    statement shows.
+    """
+    row, revenue = statements.rows["debt"], statements.rows["revenue"]
+    for position, cell in enumerate(row):
+        is_year_end = cell.period.quarter in (None, 4)
+        year = history.year_of(cell.period) if is_year_end else None
+        before = next(
+            (
+                earlier.value or 0
+                for earlier in row[:position]
+                if (cell.period.end - earlier.period.end).days in _FULL_YEAR
+            ),
+            0,
+        )
+        sales = revenue[position].value or 0
+        if year is None or cell.value is None or before < 0.1 * sales:
+            continue
+        repaid = max(
+            (
+                debt_repaid(report.values(year.start, year.end))
+                for report in history.annual_reports_for(year, 0)
+            ),
+            default=0,
+        )
+        if cell.value < 0.05 * before and repaid < 0.5 * before:
+            text = (
+                "Far below the year before, and the cash flow statement shows no repayment of that "
+                "size. Part of the debt is probably missing here."
             )
             yield "debt", position, Note("caution", text)
 

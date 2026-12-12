@@ -7,6 +7,7 @@ import { CompanyFrame } from "@/components/company/company-frame";
 import { CompanyLoadError } from "@/components/company/company-load-error";
 import { CompanySkeleton } from "@/components/company/company-skeleton";
 import { RecordRecentView } from "@/components/company/record-recent-view";
+import { ChartGrid } from "@/components/financials/chart-grid";
 import { DataNotes } from "@/components/financials/data-notes";
 import { FinancialsWorkspace } from "@/components/financials/financials-workspace";
 import { ViewControls } from "@/components/financials/view-controls";
@@ -75,6 +76,7 @@ async function FinancialsContent({ params, searchParams }: Props) {
             shownPeriods={data.periods.length}
             totalPeriods={data.total_periods}
           />
+          <ChartGrid data={data} />
           {/* A new key per view, so that the selection starts over with the new periods. */}
           <FinancialsWorkspace key={viewHref(path, view)} data={data} />
           <DataNotes data={data} />

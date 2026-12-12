@@ -202,6 +202,19 @@ _INTEREST_EXPENSE_TAGS = (
     "InterestPaidNet",
     "InterestPaid",
 )
+_DEBT_REPAID_TAGS = (
+    "RepaymentsOfDebt",
+    "RepaymentsOfDebtAndCapitalLeaseObligations",
+    "RepaymentsOfLongTermDebt",
+    "RepaymentsOfLongTermDebtAndCapitalSecurities",
+    "RepaymentsOfSeniorDebt",
+    "RepaymentsOfSecuredDebt",
+    "RepaymentsOfConvertibleDebt",
+    "RepaymentsOfNotesPayable",
+    "RepaymentsOfBankDebt",
+    "RepaymentsOfLinesOfCredit",
+    "RepaymentsOfOtherDebt",
+)
 _NONOPERATING_INCOME = "NonoperatingIncomeExpense"
 
 
@@ -642,6 +655,11 @@ def interest_expense(values: Values) -> Fact | None:
     return first(values, _INTEREST_EXPENSE_TAGS)
 
 
+def debt_repaid(values: Values) -> float:
+    """The largest repayment of debt in the cash flow statement, for a check. Zero if none."""
+    return max(all_values(values, _DEBT_REPAID_TAGS), default=0)
+
+
 def _long_date(fact: Fact) -> str:
     return f"{fact.end:%B} {fact.end.day}, {fact.end.year}"
 
@@ -657,6 +675,7 @@ def _all_tags() -> frozenset[str]:
         "SellingGeneralAndAdministrativeExpense",
         _NONOPERATING_INCOME,
         *_INTEREST_TAGS,
+        *_DEBT_REPAID_TAGS,
         "NetIncomeLoss",
         "ProfitLoss",
         "NetIncomeLossAvailableToCommonStockholdersBasic",

@@ -81,6 +81,20 @@ export function formatExactAmount(
   });
 }
 
+/** 416161000000, "USD" -> "$416.2B", for charts, where space is short. */
+export function formatCompactAmount(
+  value: number | null | undefined,
+  currency: string | null,
+): string {
+  if (!isPresent(value)) return MISSING;
+  return value.toLocaleString("en-US", {
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+    ...(currency === null ? {} : { style: "currency", currency }),
+  });
+}
+
 const dayFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   month: "short",

@@ -199,12 +199,13 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── providers/       ✓ SystemStatusProvider: polls /api/status, shared by every indicator
         │   ├── search/          ✓ CompanySearch (ARIA combobox, `/` and ⌘K)
         │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
-        │   ├── financials/      ✓ table, details of the selected figure, notes
+        │   ├── financials/      ✓ charts, table, details of the selected figure, notes
         │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
         ├── hooks/               ✓ useNow (clock outside render), useRecentCompanies (localStorage), useIsClient
         └── lib/                 plain TypeScript, unit-tested with Vitest (*.test.ts beside each file)
             ├── api/             ✓ typed API client + response types
+            ├── charts.ts        ✓ what the Financials charts show, including gaps and warnings
             ├── data-mode.ts     ✓ live / stale / mock / offline, derived from /api/status
             ├── format.ts        ✓ number and date formatting
             ├── modules.ts       ✓ navigation config: modules and their phases
