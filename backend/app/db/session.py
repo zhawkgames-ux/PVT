@@ -35,7 +35,7 @@ def create_session_factory(engine: Engine) -> sessionmaker[Session]:
 def init_db(engine: Engine) -> None:
     """Create any missing tables.
 
-    Enough while tables are only added and hold nothing but re-downloadable data. Alembic
-    migrations take over once a table changes shape or stores something a user typed in.
+    Enough while tables are only added. What the user saves is one JSON text per row, so it can
+    grow without changing a table. Alembic migrations take over once a table changes shape.
     """
     Base.metadata.create_all(engine)

@@ -132,7 +132,8 @@ points to the old one; old entries are never rewritten.
 ### D20. Alembic postponed (changes the Phase 2 plan)
 - **Why:** Phase 2 only added a table, which SQLAlchemy creates by itself, and everything stored can be
   downloaded again. Migrations matter once users save their own work.
-- **Revisit:** when DCF models can be saved. Phase 3 doesn't store them yet.
+- **Revisited in Phase 5:** still postponed. Saving added one new table whose content is JSON, and
+  adding a table needs no migration. It becomes necessary when a table's columns change.
 
 ### D21. pandas for ratios, plain Python for the mapping
 - **Why:** ratios are calculations on columns, and pandas carries missing values through them. The
@@ -208,3 +209,17 @@ points to the old one; old entries are never rewritten.
 ### D30. Multiples without meaning are left out, never shown as numbers
 - **Why:** a loss gives a negative P / E, which would count as the cheapest company of the group. Details are
   in [COMPS.md](COMPS.md).
+
+### D31. Only the user's changes are saved, not the whole model
+- **Why:** after a new quarterly report, a full copy would silently keep the old revenue and debt. This way
+  the saved assumptions apply to the new figures, and the Valuation page says when that happened.
+- **Saving is a button,** not automatic. Trying something out shouldn't change the summary.
+
+### D32. Scenarios change the base by percentage points
+- **Choice:** bear and bull move growth, margin, WACC and terminal growth by a number of points.
+- **Why:** when the base changes, they move with it. Three separate sets of assumptions drift apart.
+- **The first values are general,** the same rule for every company, and the page says so.
+
+### D33. No average of all methods and no price target
+- **Why:** an average needs weights that nobody can justify, and one number hides how much the methods
+  disagree. The page counts how many ranges the share price is below, within or above.

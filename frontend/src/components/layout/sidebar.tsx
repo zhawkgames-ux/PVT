@@ -35,7 +35,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
       <aside
         id="app-sidebar"
         className={cx(
-          "w-60 shrink-0 flex-col border-r border-line bg-panel md:static md:z-auto md:flex",
+          "w-60 shrink-0 flex-col border-r border-line bg-panel md:static md:z-auto md:flex print:hidden",
           open ? "fixed inset-y-0 left-0 z-40 flex" : "hidden",
         )}
       >

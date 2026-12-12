@@ -77,6 +77,23 @@ value is mostly 7 to 13 times EBITDA, a normal range for mature companies.
 The page also comments on the result itself, for example when most of the value comes from later years,
 or when the discount rate is close to terminal growth.
 
+## The Valuation page
+
+It shows three kinds of ranges, all per share. Bars start at the low and end at the high value.
+
+| Row | Low to high | Middle |
+| --- | --- | --- |
+| DCF, other rates | Lowest and highest result with a WACC up to 1 point and a terminal growth up to 0.5 points away. The inner 3 × 3 part of the sensitivity table | The base DCF |
+| DCF, bear to bull | Lowest and highest of the three scenarios | The base DCF |
+| Multiples | The company's figures at the peers' 25th and 75th percentile ([COMPS.md](COMPS.md)) | The peers' median |
+
+**Scenarios** are the base DCF with changes in percentage points. Until you enter your own, bear and bull
+use a general rule: 2 points of growth per year, a tenth of the average margin (at least 0.5 points) and
+1 point of WACC. They aren't a forecast, a probability, or the worst and best that can happen.
+
+**Your entries** count once they are saved. A debt entered on either the DCF or the Comps page is used for
+both, if the report shows none. There is no average of all methods (decision D33).
+
 ## Known limits
 
 - **Not for banks and insurers,** where borrowing is part of the business, and not for companies

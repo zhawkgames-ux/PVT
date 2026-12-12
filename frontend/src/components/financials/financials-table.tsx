@@ -71,7 +71,7 @@ export function FinancialsTable({
 
   return (
     <>
-      <div ref={scroller} className="overflow-x-auto">
+      <div ref={scroller} className="relative overflow-x-auto">
         <table
           onKeyDown={handleKeyDown}
           className="w-full border-separate border-spacing-0 text-[13px]"

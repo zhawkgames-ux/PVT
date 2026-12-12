@@ -4,6 +4,7 @@ import type { DcfStart, DcfValueName, StartingValue } from "@/lib/api/types";
 import {
   entryText,
   type FieldUnit,
+  fromSaved,
   horizons,
   isChanged,
   listNames,
@@ -14,6 +15,7 @@ import {
   setYearly,
   startingForm,
   toInputs,
+  toSaved,
   yearsLater,
 } from "@/lib/dcf";
 
@@ -151,5 +153,43 @@ describe("number fields", () => {
 describe("yearsLater", () => {
   it("counts full years", () => {
     expect(yearsLater("2026-09-26", 2)).toBe("2028-09-26");
+  });
+});
+
+describe("saving", () => {
+  it("keeps only what differs from the starting values", () => {
+    const form = setSingle(startingForm(start()), "wacc", 0.08);
+    expect(toSaved(form, start())).toEqual({
+      valuation_date: "2025-12-31",
+      horizon: form.horizon,
+      mid_year: true,
+      values: { wacc: 0.08 },
+      revenue_growth: null,
+      ebit_margin: null,
+    });
+    expect(toSaved(startingForm(start()), start())).toBeNull();
+  });
+
+  it("brings the same form back", () => {
+    let form = setYearly(startingForm(start()), "ebit_margin", 1, 0.3, true);
+    form = { ...setSingle(form, "debt", 0), midYear: false };
+    expect(fromSaved(toSaved(form, start()), start())).toEqual(form);
+    expect(fromSaved(null, start())).toEqual(startingForm(start()));
+  });
+
+  it("puts old entries on top of new reports", () => {
+    const saved = toSaved(setSingle(startingForm(start()), "wacc", 0.08), start());
+    const form = fromSaved(saved, start({ cash: 999 }));
+    expect([form.single.wacc, form.single.cash]).toEqual([0.08, 999]);
+  });
+
+  it("leaves out empty fields", () => {
+    const form = setYearly(
+      setSingle(startingForm(start()), "cash", null),
+      "revenue_growth",
+      0,
+      null,
+    );
+    expect(toSaved(form, start())).toBeNull();
   });
 });

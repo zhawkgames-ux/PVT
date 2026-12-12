@@ -21,7 +21,7 @@ export function SensitivityTable({
         {table.measure === "value_per_share" ? "Value per share" : "Enterprise value"} for other
         discount rates (down) and terminal growth rates (across)
       </p>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table
           aria-labelledby={captionId}
           className="w-full border-separate border-spacing-0 text-[13px]"

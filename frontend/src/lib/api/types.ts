@@ -338,6 +338,83 @@ export interface CompsResponse {
   notes: Note[];
 }
 
+/** The DCF assumptions that differ from the starting ones. */
+export interface SavedDcf {
+  valuation_date: string; // of the report the user worked with
+  horizon: number;
+  mid_year: boolean;
+  values: Partial<Record<DcfValueName, number>>;
+  revenue_growth: number[] | null; // one per projected year
+  ebit_margin: number[] | null;
+}
+
+/** Changes to the DCF in fractions: 0.02 means two percentage points more. */
+export interface ScenarioShifts {
+  growth: number;
+  margin: number;
+  wacc: number;
+  terminal_growth: number;
+}
+
+export interface SavedScenarios {
+  bear: ScenarioShifts;
+  bull: ScenarioShifts;
+}
+
+/** What the user saved for a company. Null where nothing is saved. */
+export interface SavedResponse {
+  dcf: SavedDcf | null;
+  comps: CompsRequest | null;
+  scenarios: SavedScenarios | null;
+  saved_at: Partial<Record<SavedKind, string>>;
+}
+
+export type SavedKind = "dcf" | "comps" | "scenarios";
+export type ScenarioName = "bear" | "base" | "bull";
+
+export interface Scenario {
+  shifts: ScenarioShifts;
+  revenue_growth: number[];
+  ebit_margin: number[];
+  wacc: number;
+  terminal_growth: number;
+  enterprise_value: number | null;
+  value_per_share: number | null;
+  to_price: number | null; // 0.1: 10% above the share price
+  problem: string | null;
+}
+
+/** One way to value the company, as a range of values per share. */
+export interface ValuationMethod {
+  id: "dcf" | "scenarios" | MultipleId;
+  low: number | null;
+  middle: number | null; // the DCF's result, or the value at the peers' median
+  high: number | null;
+  price_position: "below" | "within" | "above" | null;
+  reason: string | null; // why there is no range
+}
+
+export interface KeyAssumption {
+  value: number | null; // null for growth and margin, which have one value per year
+  origin: "yours" | StartingValue["kind"];
+}
+
+export interface ValuationResponse {
+  company: CompanyDetail;
+  currency: string | null;
+  valuation_date: string | null;
+  price: CompsRow["price"];
+  methods: ValuationMethod[];
+  scenarios: Partial<Record<ScenarioName, Scenario>>; // empty when there is no DCF
+  scenarios_are_general: boolean;
+  assumptions: Partial<Record<DcfValueName, KeyAssumption>>;
+  peers: string[];
+  peers_origin: "saved" | "suggested" | "none";
+  saved_at: Partial<Record<SavedKind, string>>;
+  notes: Note[];
+  source: DataSource;
+}
+
 export interface ExchangeCount {
   exchange: string;
   tickers: number;

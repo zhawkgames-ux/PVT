@@ -144,7 +144,7 @@ export function ProjectionTable({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-[13px]">
           <caption className="sr-only">
             Reported and projected free cash flow of {data.company.name}

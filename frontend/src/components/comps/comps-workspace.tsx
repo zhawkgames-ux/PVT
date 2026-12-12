@@ -12,9 +12,10 @@ import { useSystemStatus } from "@/components/providers/system-status";
 import { CompanyPicker } from "@/components/search/company-search";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
+import { SaveButton } from "@/components/ui/save-button";
 import { useCalculation } from "@/hooks/use-calculation";
 import { ApiError, compareCompanies } from "@/lib/api/client";
-import type { CompsRequest, CompsResponse, CompsRow } from "@/lib/api/types";
+import type { CompsRequest, CompsResponse, CompsRow, SavedResponse } from "@/lib/api/types";
 import {
   addPeer,
   type CompsForm,
@@ -34,16 +35,22 @@ import { companyHref } from "@/lib/modules";
 /** The comparison. Every change goes to the backend, which calculates all multiples and values. */
 export function CompsWorkspace({
   data: initial,
-  peers,
+  entries,
+  saved,
   isMock,
 }: {
   data: CompsResponse;
-  peers: string[];
+  entries: CompsRequest; // what `data` was calculated with
+  saved: SavedResponse;
   isMock: boolean;
 }) {
   const target = initial.target.ticker;
-  const [form, setForm] = useState<CompsForm>({ peers, prices: {}, debts: {} });
-  const [initialRequest] = useState(() => toRequest(form, target));
+  const [form, setForm] = useState<CompsForm>(entries);
+  const request = toRequest(form, target);
+  const [initialRequest] = useState(request);
+  const isEmpty = [request.peers, Object.keys(request.prices), Object.keys(request.debts)].every(
+    (entries) => entries.length === 0,
+  );
   const { status } = useSystemStatus();
 
   const calculate = useCallback(
@@ -54,7 +61,7 @@ export function CompsWorkspace({
     },
     [target],
   );
-  const { result, error, isPending } = useCalculation(calculate, toRequest(form, target), {
+  const { result, error, isPending } = useCalculation(calculate, request, {
     inputs: initialRequest,
     result: initial,
   });
@@ -86,13 +93,23 @@ export function CompsWorkspace({
         title="Companies"
         flush
         actions={
-          <div className="w-56 sm:w-72">
-            <CompanyPicker
-              label="Add a peer by ticker or name"
-              placeholder={form.peers.length < MOST_PEERS ? "Add a peer" : `At most ${MOST_PEERS} peers`}
-              onChoose={(company) => changePeers(addPeer(form, company.ticker, target))}
+          <>
+            <SaveButton
+              ticker={target}
+              kind="comps"
+              model={isEmpty ? null : request}
+              initial={saved}
             />
-          </div>
+            <div className="w-40 sm:w-72">
+              <CompanyPicker
+                label="Add a peer by ticker or name"
+                placeholder={
+                  form.peers.length < MOST_PEERS ? "Add a peer" : `At most ${MOST_PEERS} peers`
+                }
+                onChoose={(company) => changePeers(addPeer(form, company.ticker, target))}
+              />
+            </div>
+          </>
         }
       >
         <div aria-busy={isPending} className={cx(isPending && "opacity-60")}>

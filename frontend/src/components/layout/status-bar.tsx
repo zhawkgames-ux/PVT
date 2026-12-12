@@ -19,7 +19,7 @@ export function StatusBar() {
       : { label: "Connecting to API", dot: "bg-ink-subtle" };
 
   return (
-    <footer className="hidden h-7 shrink-0 items-center gap-5 border-t border-line bg-panel px-3 text-[11px] text-ink-subtle md:flex">
+    <footer className="hidden h-7 shrink-0 items-center gap-5 border-t border-line bg-panel px-3 text-[11px] text-ink-subtle md:flex print:hidden">
       <span className="flex items-center gap-1.5" title={error ?? undefined}>
         <span aria-hidden className={cx("size-1.5 rounded-full", api.dot)} />
         {api.label}

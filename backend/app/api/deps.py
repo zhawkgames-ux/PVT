@@ -16,7 +16,9 @@ from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
+from app.services.company_valuation import CompanyValuationService
 from app.services.market_data import MarketDataService
+from app.services.saved_models import SavedModelsService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -47,6 +49,14 @@ def get_comps_service(request: Request) -> CompsService:
     return request.app.state.comps_service
 
 
+def get_saved_models_service(request: Request) -> SavedModelsService:
+    return request.app.state.saved_models_service
+
+
+def get_valuation_service(request: Request) -> CompanyValuationService:
+    return request.app.state.valuation_service
+
+
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 DirectoryServiceDep = Annotated[CompanyDirectoryService, Depends(get_directory_service)]
 FinancialsServiceDep = Annotated[CompanyFinancialsService, Depends(get_financials_service)]
@@ -54,3 +64,5 @@ DcfServiceDep = Annotated[CompanyDcfService, Depends(get_dcf_service)]
 ProfileServiceDep = Annotated[CompanyProfileService, Depends(get_profile_service)]
 MarketServiceDep = Annotated[MarketDataService, Depends(get_market_service)]
 CompsServiceDep = Annotated[CompsService, Depends(get_comps_service)]
+SavedModelsServiceDep = Annotated[SavedModelsService, Depends(get_saved_models_service)]
+ValuationServiceDep = Annotated[CompanyValuationService, Depends(get_valuation_service)]

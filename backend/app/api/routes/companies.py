@@ -67,7 +67,7 @@ def search_companies(
 def get_company(directory: DirectoryServiceDep, ticker: Ticker) -> CompanyResponse:
     record, report = directory.get_company(ticker)
     if record is None:
-        raise _unknown_ticker(ticker, report)
+        raise unknown_ticker(ticker, report)
     return CompanyResponse(
         company=CompanyDetail.from_record(record), source=DataSource.from_report(report)
     )
@@ -80,9 +80,9 @@ def get_profile(service: ProfileServiceDep, ticker: Ticker) -> ProfileResponse:
     try:
         result, directory_report = service.get(ticker)
     except ProviderError as exc:
-        raise _source_problem(exc) from exc
+        raise source_problem(exc) from exc
     if result is None:
-        raise _unknown_ticker(ticker, directory_report)
+        raise unknown_ticker(ticker, directory_report)
     return ProfileResponse.from_result(result)
 
 
@@ -104,9 +104,9 @@ def get_financials(
     try:
         financials, directory_report = service.get(ticker, frequency, limit)
     except ProviderError as exc:
-        raise _source_problem(exc) from exc
+        raise source_problem(exc) from exc
     if financials is None:
-        raise _unknown_ticker(ticker, directory_report)
+        raise unknown_ticker(ticker, directory_report)
     return FinancialsResponse.from_financials(financials)
 
 
@@ -119,9 +119,9 @@ def get_dcf(service: DcfServiceDep, ticker: Ticker) -> CompanyDcfResponse:
     try:
         result, directory_report = service.get(ticker)
     except ProviderError as exc:
-        raise _source_problem(exc) from exc
+        raise source_problem(exc) from exc
     if result is None:
-        raise _unknown_ticker(ticker, directory_report)
+        raise unknown_ticker(ticker, directory_report)
     return CompanyDcfResponse.from_dcf(result)
 
 
@@ -136,7 +136,7 @@ def get_peers(service: MarketServiceDep, ticker: Ticker) -> PeersResponse:
     except ProviderError as exc:
         return PeersResponse(peers=[], message=str(exc))
     if peers is None:
-        raise _unknown_ticker(ticker, directory_report)
+        raise unknown_ticker(ticker, directory_report)
     message = None if peers else f"{service.provider_name} suggests no similar companies."
     return PeersResponse(peers=[CompanyDetail.from_record(p) for p in peers], message=message)
 
@@ -151,18 +151,18 @@ def compare(service: CompsServiceDep, ticker: Ticker, request: CompsRequest) -> 
     try:
         comps, directory_report = service.compare(ticker, request.peers, request.entries())
     except ProviderError as exc:
-        raise _source_problem(exc) from exc
+        raise source_problem(exc) from exc
     if comps is None:
-        raise _unknown_ticker(ticker, directory_report)
+        raise unknown_ticker(ticker, directory_report)
     return CompsResponse.from_comps(comps)
 
 
-def _source_problem(error: ProviderError) -> HTTPException:
+def source_problem(error: ProviderError) -> HTTPException:
     status_code = 502 if isinstance(error, ProviderDataError) else 503
     return HTTPException(status_code=status_code, detail=str(error))
 
 
-def _unknown_ticker(ticker: str, report: SourceReport) -> HTTPException:
+def unknown_ticker(ticker: str, report: SourceReport) -> HTTPException:
     where = (
         "the mock (fictional) company list"
         if report.provider.is_mock

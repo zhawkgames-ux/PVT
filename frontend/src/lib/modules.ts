@@ -60,7 +60,7 @@ export const COMPANY_MODULES: readonly CompanyModule[] = [
     label: "Valuation",
     description: "DCF and comps combined: value ranges and bull/base/bear scenarios.",
     phase: 5,
-    available: false,
+    available: true,
     segment: "valuation",
   },
   {

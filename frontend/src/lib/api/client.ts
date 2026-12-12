@@ -18,7 +18,11 @@ import type {
   Frequency,
   PeersResponse,
   ProfileResponse,
+  SavedKind,
+  SavedResponse,
+  SavedScenarios,
   SystemStatus,
+  ValuationResponse,
 } from "@/lib/api/types";
 
 const SERVER_API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -94,9 +98,13 @@ export function searchCompanies(
 }
 
 /** Like apiGet, but returns null when no company has this ticker (HTTP 404). */
-async function getForTicker<T>(ticker: string, path = ""): Promise<T | null> {
+function getForTicker<T>(ticker: string, path = ""): Promise<T | null> {
+  return nullIfNotFound(apiGet<T>(`/api/companies/${encodeURIComponent(ticker)}${path}`));
+}
+
+async function nullIfNotFound<T>(request: Promise<T>): Promise<T | null> {
   try {
-    return await apiGet<T>(`/api/companies/${encodeURIComponent(ticker)}${path}`);
+    return await request;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -138,18 +146,44 @@ export function getPeers(ticker: string): Promise<PeersResponse | null> {
 }
 
 /** A company next to its peers, or null when no company has this ticker. */
-export async function compareCompanies(
+export function compareCompanies(
   ticker: string,
   request: CompsRequest,
   signal?: AbortSignal,
 ): Promise<CompsResponse | null> {
-  try {
-    const path = `/api/companies/${encodeURIComponent(ticker)}/comps`;
-    return await apiPost<CompsResponse>(path, request, signal);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
+  const path = `/api/companies/${encodeURIComponent(ticker)}/comps`;
+  return nullIfNotFound(apiPost<CompsResponse>(path, request, signal));
+}
+
+/** DCF, scenarios and peer multiples together. `scenarios` are tried out without saving them. */
+export function getValuation(
+  ticker: string,
+  scenarios: SavedScenarios | null = null,
+  signal?: AbortSignal,
+): Promise<ValuationResponse | null> {
+  const path = `/api/companies/${encodeURIComponent(ticker)}/valuation`;
+  return nullIfNotFound(apiPost<ValuationResponse>(path, { scenarios }, signal));
+}
+
+/** What the user saved for this company earlier. */
+export function getSaved(ticker: string): Promise<SavedResponse | null> {
+  return getForTicker<SavedResponse>(ticker, "/saved");
+}
+
+/** Saves the user's entries, or removes what was saved when `model` is null. */
+export function saveModel(
+  ticker: string,
+  kind: SavedKind,
+  model: SavedResponse[SavedKind],
+): Promise<SavedResponse> {
+  const path = `/api/companies/${encodeURIComponent(ticker)}/saved/${kind}`;
+  const headers = { Accept: "application/json", "Content-Type": "application/json" };
+  return request<SavedResponse>(
+    path,
+    model === null
+      ? { method: "DELETE", headers }
+      : { method: "PUT", headers, body: JSON.stringify(model) },
+  );
 }
 
 export function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {

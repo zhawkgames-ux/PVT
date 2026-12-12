@@ -14,8 +14,8 @@ Rates are rounded to 0.1%, so that the model calculates with exactly the numbers
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from app.finance.dcf import Assumptions, Bridge
 from app.finance.latest import PastYear, StartingValue, divide, past_years, read_latest_figures
@@ -73,7 +73,7 @@ class StartingPoint:
             diluted_shares=self.diluted_shares.value,
         )
 
-    def assumptions(self) -> Assumptions | None:
+    def assumptions(self, horizon: int = DEFAULT_HORIZON) -> Assumptions | None:
         """The model's input, or None while a rate that only the user can know is missing."""
         rates = (
             self.base_revenue.value,
@@ -91,8 +91,8 @@ class StartingPoint:
         revenue, margin, tax, depreciation, capex, working_capital, wacc, growth, share = rates
         return Assumptions(
             base_revenue=revenue,  # type: ignore[arg-type]
-            revenue_growth=self.revenue_growth[DEFAULT_HORIZON],
-            ebit_margin=(margin,) * DEFAULT_HORIZON,  # type: ignore[arg-type]
+            revenue_growth=self.revenue_growth[horizon],
+            ebit_margin=(margin,) * horizon,  # type: ignore[arg-type]
             tax_rate=tax,  # type: ignore[arg-type]
             depreciation_rate=depreciation,  # type: ignore[arg-type]
             capex_rate=capex,  # type: ignore[arg-type]
@@ -101,6 +101,37 @@ class StartingPoint:
             terminal_growth=growth,  # type: ignore[arg-type]
             terminal_depreciation_share=share,  # type: ignore[arg-type]
         )
+
+
+@dataclass(frozen=True, slots=True)
+class Overrides:
+    """The user's own assumptions. Everything else stays as derived from the reports."""
+
+    horizon: int = DEFAULT_HORIZON
+    mid_year: bool = True
+    values: Mapping[str, float] = field(default_factory=dict)  # by name in StartingPoint
+    revenue_growth: tuple[float, ...] | None = None  # one per projected year
+    ebit_margin: tuple[float, ...] | None = None
+
+
+def with_overrides(start: StartingPoint, overrides: Overrides) -> tuple[Assumptions | None, Bridge]:
+    """The model's input, or None instead of the assumptions while a rate is missing."""
+    values = dict(overrides.values)
+    if overrides.ebit_margin is not None:
+        values["ebit_margin"] = overrides.ebit_margin[0]
+    changed = replace(
+        start,
+        **{name: replace(getattr(start, name), value=value) for name, value in values.items()},
+    )
+    assumptions = changed.assumptions(overrides.horizon)
+    if assumptions is not None:
+        assumptions = replace(
+            assumptions,
+            mid_year=overrides.mid_year,
+            revenue_growth=overrides.revenue_growth or assumptions.revenue_growth,
+            ebit_margin=overrides.ebit_margin or assumptions.ebit_margin,
+        )
+    return assumptions, changed.bridge()
 
 
 class NoStartingPoint(Exception):

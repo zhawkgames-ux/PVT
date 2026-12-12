@@ -11,7 +11,7 @@ import { NoteList } from "@/components/financials/figure-details";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCompanyDcf } from "@/lib/api/client";
+import { getCompanyDcf, getSaved } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
 
 type Props = PageProps<"/companies/[ticker]/dcf">;
@@ -39,9 +39,12 @@ export default function DcfPage({ params }: Props) {
 
 async function DcfContent({ params }: Pick<Props, "params">) {
   const { ticker } = await params;
-  const result = await load(getCompanyDcf(ticker));
+  const [result, saved] = await Promise.all([load(getCompanyDcf(ticker)), load(getSaved(ticker))]);
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") return <CompanyLoadError ticker={ticker} message={result.message} />;
+
+  // Starting over with an empty form would hide the user's work, and saving would replace it.
+  if (saved.kind === "error") return <CompanyLoadError ticker={ticker} message={saved.message} />;
 
   const { data } = result;
   const { company, source, start } = data;
@@ -55,7 +58,12 @@ async function DcfContent({ params }: Pick<Props, "params">) {
             see where it comes from.
           </p>
           {/* A new key per report, so that the model starts over when new figures arrive. */}
-          <DcfWorkspace key={`${company.ticker} ${start.valuation_date}`} data={data} start={start} />
+          <DcfWorkspace
+            key={`${company.ticker} ${start.valuation_date}`}
+            data={data}
+            start={start}
+            saved={saved.kind === "found" ? saved.data : null}
+          />
           {data.notes.length > 0 ? (
             <Panel title="About this data" className="mt-4">
               <NoteList notes={data.notes} />

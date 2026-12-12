@@ -10,7 +10,7 @@ const CELL = "whitespace-nowrap px-3 py-1.5 text-right font-mono tabular-nums";
 export function ImpliedValues({ data }: { data: CompsResponse }) {
   const { currency } = data.target;
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-[13px]">
         <thead>
           <tr>

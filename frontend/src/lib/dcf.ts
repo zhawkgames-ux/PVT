@@ -3,7 +3,7 @@
  * Nothing is valued here. The model runs in the backend (backend/app/finance/dcf.py).
  */
 
-import type { DcfInputs, DcfStart, DcfValueName } from "@/lib/api/types";
+import type { DcfInputs, DcfStart, DcfValueName, SavedDcf } from "@/lib/api/types";
 
 /** Inputs with one value per projected year. They're edited in the projection table. */
 export type YearlyName = "revenue_growth" | "ebit_margin";
@@ -133,6 +133,53 @@ export function toInputs(
     mid_year: form.midYear,
   } as DcfInputs; // the checks above rule out the nulls that DcfInputs doesn't allow
   return { inputs, missing: [] };
+}
+
+/** The entries worth saving: only what differs from the starting values. Null if nothing does. */
+export function toSaved(form: DcfForm, start: DcfStart): SavedDcf | null {
+  const before = startingForm(start);
+  const values: SavedDcf["values"] = {};
+  for (const name of Object.keys(form.single) as SingleName[]) {
+    const value = form.single[name];
+    if (value !== null && value !== before.single[name]) values[name] = value;
+  }
+  const changedYears = (name: YearlyName) => {
+    const entries = form.yearly[name][form.horizon];
+    const isComplete = (rates: Entry[]): rates is number[] => !rates.includes(null);
+    const isSame = entries.every(
+      (entry, year) => entry === before.yearly[name][form.horizon][year],
+    );
+    return isSame || !isComplete(entries) ? null : entries;
+  };
+  const saved: SavedDcf = {
+    valuation_date: start.valuation_date,
+    horizon: form.horizon,
+    mid_year: form.midYear,
+    values,
+    revenue_growth: changedYears("revenue_growth"),
+    ebit_margin: changedYears("ebit_margin"),
+  };
+  const isUnchanged =
+    Object.keys(values).length === 0 &&
+    saved.revenue_growth === null &&
+    saved.ebit_margin === null &&
+    form.horizon === before.horizon &&
+    form.midYear === before.midYear;
+  return isUnchanged ? null : saved;
+}
+
+/** The form with saved entries on top of the current starting values. */
+export function fromSaved(saved: SavedDcf | null, start: DcfStart): DcfForm {
+  const form = startingForm(start);
+  if (saved === null) return form;
+  const years = (name: YearlyName) =>
+    saved[name] ? { ...form.yearly[name], [saved.horizon]: saved[name] } : form.yearly[name];
+  return {
+    horizon: saved.horizon,
+    midYear: saved.mid_year,
+    single: { ...form.single, ...saved.values },
+    yearly: { revenue_growth: years("revenue_growth"), ebit_margin: years("ebit_margin") },
+  };
 }
 
 /** Bridge items without a value. Until they have one, there is no value per share. */

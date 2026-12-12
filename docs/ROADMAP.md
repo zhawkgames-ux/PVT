@@ -112,15 +112,20 @@ Tests: multiple math, NM rules, statistics with exclusions, the implied-value br
 
 ---
 
-## Phase 5: Valuation dashboard ← *next*
+## Phase 5: Valuation dashboard (complete, 2026-12-12)
+
+Method: [VALUATION.md](VALUATION.md#the-valuation-page).
 
 - Scenarios: bull, base and bear as named sets of assumption overrides, saved in the database.
-- "Football field" chart: DCF range (from the sensitivity grid), comps range (25th–75th percentile multiples), scenario values.
+- "Football field" chart: DCF range (one step around the middle of the sensitivity grid), comps range (25th–75th percentile multiples), scenario values.
 - Valuation summary page: key assumptions, implied value range, methodology notes; print/PDF friendly.
+- Saving DCF assumptions, peers and prices per company, because the summary is made from them.
+
+Tests: scenario math by hand, ranges, saved entries giving the same value as the DCF and Comps pages.
 
 ---
 
-## Phase 6: AI research assistant
+## Phase 6: AI research assistant ← *next*
 
 - The LLM uses tools: it calls our API for every number instead of generating numbers itself.
 - Every claim cites a fact ID or filing URL, and the backend rejects answers without citations.

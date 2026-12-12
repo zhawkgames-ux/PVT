@@ -3,39 +3,23 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.finance.comps import ImpliedValue, Multiple, MultipleId, Statistics
 from app.schemas.common import DataSource
 from app.schemas.company import CompanyDetail
 from app.schemas.financials import NoteModel
-from app.services.company_comps import MOST_PEERS, Comps, CompsRow, Entries
-
-TickerText = Annotated[str, Field(min_length=1, max_length=20)]
-PriceValue = Annotated[float, Field(gt=0, allow_inf_nan=False)]
-DebtValue = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+from app.services.company_comps import Comps, CompsRow
+from app.services.saved_models import SavedComps
 
 
-class CompsRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    peers: list[TickerText] = Field(max_length=MOST_PEERS, examples=[["MSFT", "GOOGL"]])
-    prices: dict[TickerText, PriceValue] = Field(
-        default_factory=dict,
-        max_length=MOST_PEERS + 1,
-        description="The user's own prices by ticker, per ordinary share and in the currency of "
-        "the company's reports. They replace market prices.",
-    )
-    debts: dict[TickerText, DebtValue] = Field(
-        default_factory=dict,
-        max_length=MOST_PEERS + 1,
-        description="Total debt by ticker, for companies whose latest report shows none.",
-    )
-
-    def entries(self) -> Entries:
-        return Entries.of(self.prices, self.debts)
+class CompsRequest(SavedComps):
+    """The same entries that can be saved. Prices are per ordinary share and in the currency of
+    the company's reports, and they replace market prices. Debts only count where the latest
+    report shows none.
+    """
 
 
 class PeersResponse(BaseModel):

@@ -44,3 +44,33 @@
     outline-offset: 2px;
   }
 }
+
+/* On paper and in PDFs: dark text on white. The chart colors stay as they are. */
+@media print {
+  :root {
+    --color-canvas: #ffffff;
+    --color-panel: #ffffff;
+    --color-panel-raised: #ffffff;
+    --color-line: #d5d9e0;
+    --color-line-strong: #aab1bd;
+    --color-ink: #14181f;
+    --color-ink-muted: #414a58;
+    --color-ink-subtle: #5d6675;
+    --color-accent: #1561b8;
+    --color-caution: #8a5a00;
+    --color-down: #b3261e;
+    --color-up: #1b7a43;
+    color-scheme: light;
+    print-color-adjust: exact;
+  }
+
+  section,
+  tr,
+  li {
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}

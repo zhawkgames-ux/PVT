@@ -1,14 +1,14 @@
 """Database tables (SQLAlchemy ORM models).
 
-Only real data from external sources is cached here. Mock data never is
-(docs/ARCHITECTURE.md, section 4).
+Downloads from external sources, which can be fetched again, and what the user saves, which
+can't. Mock data is never stored (docs/ARCHITECTURE.md, section 4).
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, LargeBinary, String
+from sqlalchemy import DateTime, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -58,3 +58,14 @@ class CachedDocument(Base):
     url: Mapped[str] = mapped_column(String(512))
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)  # UTC
     content: Mapped[bytes | None] = mapped_column(LargeBinary)  # None: the source has none
+
+
+class SavedModel(Base):
+    """What the user entered for one company: a DCF, a set of peers, or scenarios."""
+
+    __tablename__ = "saved_models"
+
+    company_key: Mapped[str] = mapped_column(String(32), primary_key=True)  # the ticker
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)  # "dcf"
+    content: Mapped[str] = mapped_column(Text)  # JSON, see app/services/saved_models.py
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC

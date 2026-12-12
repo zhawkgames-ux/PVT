@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col print:block print:h-auto">
       <a
         href="#main"
         className="sr-only rounded-md bg-panel-raised px-3 py-2 text-[13px] text-ink focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50"
@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onMenuOpen={() => setMenuOpen(true)}
         menuButtonRef={menuButtonRef}
       />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 print:block">
         <Sidebar
           open={menuOpen}
           onClose={() => closeMenu({ restoreFocus: true })}
@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="relative min-w-0 flex-1 overflow-y-auto outline-none"
+          className="relative min-w-0 flex-1 overflow-y-auto outline-none print:overflow-visible"
         >
           {children}
         </main>

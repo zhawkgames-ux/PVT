@@ -40,7 +40,7 @@ export function CompanyFrame({
               href={company.edgar_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline print:hidden"
             >
               SEC filings
               <ExternalLink aria-hidden className="size-3.5" />
@@ -51,7 +51,7 @@ export function CompanyFrame({
 
         <nav
           aria-label="Company modules"
-          className="-mb-px mt-4 flex overflow-x-auto [scrollbar-width:none]"
+          className="relative -mb-px mt-4 flex overflow-x-auto print:hidden [scrollbar-width:none]"
         >
           {COMPANY_MODULES.map((module) =>
             module.available ? (

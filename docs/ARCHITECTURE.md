@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 4 (comparable companies) complete. This document describes the target system and marks
+> **Status:** Phase 5 (valuation dashboard) complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture
@@ -37,7 +37,7 @@ The terminal is two applications that talk to each other over HTTP:
 ┌──────────▼──────────┐  ┌────────▼─────────────────────────────┐
 │ SQLite (→ Postgres) │  │ External data                        │
 │ cached source data, │  │ SEC company ticker directory  P1 ✓   │
-│ saved models (later)│  │ SEC Company Facts             P2 ✓   │
+│ saved models      ✓ │  │ SEC Company Facts             P2 ✓   │
 └─────────────────────┘  │ SEC company profiles          P2 ✓   │
                          │ Finnhub: share prices, peers         │
                          │ SEC filing documents (for AI)    P6  │
@@ -105,6 +105,15 @@ calculation.
 2. `POST /api/companies/AAPL/comps` sends the peers and everything the user entered. `CompsService` reads
    up to six companies at a time and keeps their figures in memory, so that a changed price is quick.
 3. Prices are cached for 15 minutes. If one peer fails, its row says why and the others still work.
+
+### What happens on the Valuation page
+
+1. **Save** on the DCF or Comps page sends the entries to `PUT /api/companies/AAPL/saved/dcf` or
+   `/saved/comps`. Only what the user changed is stored, as one JSON text per company and kind.
+2. `POST /api/companies/AAPL/valuation` puts those entries on top of the latest figures. It uses the same
+   functions as the DCF and Comps pages, so the results can't differ. Nothing saved means starting
+   assumptions and suggested peers.
+3. Editing a scenario sends the same request with the scenarios in it. They are stored only on Save.
 
 ### Sector and industry
 
@@ -201,13 +210,13 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   ├── cli.py               ✓ maintenance commands (refresh the cache)
 │   │   ├── api/
 │   │   │   ├── deps.py          ✓ FastAPI dependencies
-│   │   │   └── routes/          ✓ health.py, companies.py, valuation.py
+│   │   │   └── routes/          ✓ health.py, companies.py, saved.py, valuation.py
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
-│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, market_data.py, document_cache.py
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, company_valuation.py, saved_models.py, market_data.py, document_cache.py
 │   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py, finnhub.py
 │   │   ├── db/                  ✓ models.py, session.py
 │   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios, valuation_items
-│   │   └── finance/             ✓ latest.py, dcf.py, starting_point.py, comps.py (pure functions)
+│   │   └── finance/             ✓ latest.py, dcf.py, starting_point.py, scenarios.py, comps.py (pure functions)
 │   └── tests/
 │       ├── fixtures/            ✓ small recorded samples of real source payloads
 │       └── test_*.py            ✓
@@ -221,7 +230,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── not-found.tsx    ✓ 404 page
         │   ├── error.tsx        ✓ last-resort error page (expected errors are shown in place)
         │   └── companies/[ticker]/
-        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · ✓ comps/ · P5 valuation/ · P6 research/
+        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · ✓ comps/ · ✓ valuation/ · P6 research/
         │       └── not-found.tsx ✓ unknown ticker
         ├── components/
         │   ├── layout/          ✓ AppShell, TopBar, Sidebar (drawer on mobile), StatusBar, DataModeBadge
@@ -230,6 +239,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
         │   ├── financials/      ✓ charts, table, details of the selected figure, notes
         │   ├── comps/           ✓ table of peers, values at their multiples, chart
+        │   ├── valuation/       ✓ ranges by method, scenarios, summary
         │   ├── dcf/             ✓ projection, assumptions, steps to the value per share, sensitivity
         │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, sector and industry, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
@@ -242,6 +252,8 @@ These rules apply to every phase. Code review should reject changes that break t
             ├── dcf.ts           ✓ the DCF form: entries, missing values, and the request to the backend
             ├── format.ts        ✓ number and date formatting
             ├── modules.ts       ✓ navigation config: modules and their phases
+            ├── saved.ts         ✓ whether the entries on a page are the saved ones
+            ├── valuation.ts     ✓ the Valuation page: scale, labels, and the scenario form
             └── recent-companies.ts ✓ recently-viewed list logic
 ```
 
@@ -257,6 +269,8 @@ All configuration comes from environment variables. For local development, put t
 | `DIRECTORY_MAX_AGE_HOURS` | backend | `24` | Refresh the cached ticker directory after this many hours |
 | `FINANCIALS_MAX_AGE_HOURS` | backend | `24` | Download a company's financial data again after this many hours |
 | `FINANCIALS_CACHE_MAX_COMPANIES` | backend | `300` | Companies to keep; the oldest downloads are dropped |
+| `FINNHUB_API_KEY` | backend | *(empty)* | Optional. Share prices and suggested peers; without it, prices are entered by hand |
+| `QUOTE_MAX_AGE_MINUTES` | backend | `15` | Ask for a share price again after this many minutes |
 | `DATABASE_URL` | backend | SQLite at `backend/data/terminal.db` | Any SQLAlchemy URL; Postgres later |
 | `API_BASE_URL` | frontend | `http://127.0.0.1:8000` | Where Next.js sends `/api/*` requests |
 
@@ -267,8 +281,10 @@ All configuration comes from environment variables. For local development, put t
 - **Tables (P1):** `companies` holds the cached SEC directory, real data only. `dataset_syncs`
   records when each cached dataset was refreshed and from where.
 - **Tables (P2):** `cached_documents` holds downloaded Company Facts files, compressed and unchanged.
-- **Planned:** saved DCF models, scenarios and sets of peers (P5); Alembic
-  migrations once an existing table changes (D20).
+- **Tables (P5):** `saved_models` holds what the user saved: one JSON text per company and kind.
+  **Unlike everything else in the file, it can't be downloaded again.** Deleting
+  `backend/data/terminal.db` deletes it. Entries for demo companies are stored under `mock:`.
+- **Planned:** Alembic migrations once an existing table changes (D20).
 
 ## 8. Testing strategy
 

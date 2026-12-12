@@ -2,15 +2,16 @@
 
 A research and valuation workspace for US public companies: dark, dense and keyboard-friendly.
 It has company search and up to 20 years of historical financials from SEC EDGAR, where every figure
-links to the filing it came from. Later phases add a DCF model with sensitivity tables, comparable company analysis, scenarios, and a research
-assistant that cites a source for every claim.
+links to the filing it came from. It values companies with a DCF model, scenarios and comparable
+companies, side by side on one page. A research assistant that cites a source for every claim comes next.
 
 > Portfolio project, for research and education. Not investment advice.
 
 ## Status
 
-**Phases 1 to 4 of 7 are complete:** the application foundation, company financials, the DCF
-valuation model and comparable companies. Phase 5, the valuation dashboard, is next ([roadmap](docs/ROADMAP.md)).
+**Phases 1 to 5 of 7 are complete:** the application foundation, company financials, the DCF
+valuation model, comparable companies and the valuation page. Phase 6, the AI research assistant, is
+next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
@@ -30,6 +31,9 @@ What works today:
   enterprise value to value per share, and a sensitivity table ([method](docs/VALUATION.md)).
 - **Comps**: the company next to peers you choose, with five multiples, their statistics and the value
   per share they imply. Prices come from Finnhub or are entered by hand ([method](docs/COMPS.md)).
+- **Valuation page**: the DCF, bear and bull scenarios and the peers' multiples as ranges on one scale
+  next to the share price, with a print version ([method](docs/VALUATION.md#the-valuation-page)).
+- **Saving**: your DCF assumptions, peers, prices and scenarios are kept for each company.
 - **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
   help, and the module roadmap.
 - **Provenance everywhere**: every API response says where its data came from and when. When real

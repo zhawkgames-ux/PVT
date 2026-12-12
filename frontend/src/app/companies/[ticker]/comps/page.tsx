@@ -9,7 +9,7 @@ import { RecordRecentView } from "@/components/company/record-recent-view";
 import { CompsWorkspace } from "@/components/comps/comps-workspace";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { compareCompanies, getPeers } from "@/lib/api/client";
+import { compareCompanies, getPeers, getSaved } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
 import { parsePeers } from "@/lib/comps";
 
@@ -39,8 +39,15 @@ export default function CompsPage({ params, searchParams }: Props) {
 async function CompsContent({ params, searchParams }: Props) {
   const { ticker } = await params;
   const chosen = parsePeers((await searchParams).peers);
-  const peers = chosen ?? (await suggestedPeers(ticker));
-  const result = await load(compareCompanies(ticker, { peers, prices: {}, debts: {} }));
+  const saved = await load(getSaved(ticker));
+  if (saved.kind === "not-found") notFound();
+  // Starting over with an empty form would hide the user's work, and saving would replace it.
+  if (saved.kind === "error") return <CompanyLoadError ticker={ticker} message={saved.message} />;
+
+  const { comps } = saved.data;
+  const peers = chosen ?? comps?.peers ?? (await suggestedPeers(ticker));
+  const entries = { peers, prices: comps?.prices ?? {}, debts: comps?.debts ?? {} };
+  const result = await load(compareCompanies(ticker, entries));
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") return <CompanyLoadError ticker={ticker} message={result.message} />;
 
@@ -55,7 +62,13 @@ async function CompsContent({ params, searchParams }: Props) {
         business, growth and margin.
       </p>
       {period === null ? <Notice className="mb-4">{problem}</Notice> : null}
-      <CompsWorkspace key={company.ticker} data={data} peers={peers} isMock={source.is_mock} />
+      <CompsWorkspace
+        key={company.ticker}
+        data={data}
+        entries={entries}
+        saved={saved.data}
+        isMock={source.is_mock}
+      />
       <RecordRecentView ticker={company.ticker} name={company.name} isMock={source.is_mock} />
     </CompanyFrame>
   );

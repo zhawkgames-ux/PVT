@@ -32,6 +32,7 @@ from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
 from app.services.document_cache import DocumentCache
 from app.services.market_data import MarketDataService
+from app.services.saved_models import SavedModelsService
 from tests.fakes import (
     FakeClock,
     FakeDirectoryProvider,
@@ -167,9 +168,10 @@ def make_client(
             peer_cache=cache,
         )
         financials = make_financials(directory, fundamentals)
+        saved_models = SavedModelsService(directory, session_factory, clock=clock)
         app = create_app(
             settings,
-            services=Services(directory, financials, profile_service, market_service),
+            services=Services(directory, financials, profile_service, market_service, saved_models),
             refresh_on_startup=False,
         )
         return TestClient(app, raise_server_exceptions=raise_server_exceptions)

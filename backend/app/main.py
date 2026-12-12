@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
-from app.api.routes import companies, health, valuation
+from app.api.routes import companies, health, saved, valuation
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.providers.base import CompanyDirectoryProvider, ProviderNotConfiguredError
@@ -43,8 +43,10 @@ from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
+from app.services.company_valuation import CompanyValuationService
 from app.services.document_cache import DocumentCache
 from app.services.market_data import MarketDataService
+from app.services.saved_models import SavedModelsService
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +66,7 @@ class Services:
     financials: CompanyFinancialsService
     profiles: CompanyProfileService
     market: MarketDataService
+    saved_models: SavedModelsService
 
 
 def build_services(settings: Settings) -> Services:
@@ -127,7 +130,8 @@ def build_services(settings: Settings) -> Services:
             failure_backoff=MARKET_DATA_BACKOFF,
         ),
     )
-    return Services(directory, financials, profiles, market)
+    saved_models = SavedModelsService(directory, session_factory)
+    return Services(directory, financials, profiles, market, saved_models)
 
 
 def create_app(
@@ -166,12 +170,19 @@ def create_app(
     app.state.settings = settings
     app.state.directory_service = directory
     app.state.financials_service = services.financials
-    app.state.dcf_service = CompanyDcfService(services.financials)
+    dcf = CompanyDcfService(services.financials)
+    comps = CompsService(services.financials, services.market)
+    app.state.dcf_service = dcf
     app.state.profile_service = services.profiles
     app.state.market_service = services.market
-    app.state.comps_service = CompsService(services.financials, services.market)
+    app.state.comps_service = comps
+    app.state.saved_models_service = services.saved_models
+    app.state.valuation_service = CompanyValuationService(
+        dcf, comps, services.market, services.saved_models
+    )
     app.include_router(health.router)
     app.include_router(companies.router)
+    app.include_router(saved.router)
     app.include_router(valuation.router)
 
     @app.get("/", include_in_schema=False)
