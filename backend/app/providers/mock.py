@@ -10,8 +10,9 @@ Rules for mock data (docs/ARCHITECTURE.md, section 4):
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
-from app.providers.base import CompanyProfile, CompanyRecord, ProviderInfo
+from app.providers.base import CompanyProfile, CompanyRecord, ProviderInfo, Quote
 
 MOCK_INFO = ProviderInfo(id="mock", name="Mock data (fictional)", is_mock=True)
 
@@ -64,3 +65,38 @@ class MockCompanyProfileProvider:
     def read_profile(self, content: bytes) -> CompanyProfile:
         sector, industry = json.loads(content)
         return CompanyProfile(sector=sector, industry=industry, sic_code=None)
+
+
+_MOCK_PRICES = {  # in fictional US dollars, about 11 to 31 times earnings per share
+    "DEMO1": 48.0,
+    "DEMO2": 27.0,
+    "DEMO3": 58.0,
+    "DEMO4": 42.0,
+    "DEMO5": 19.0,
+    "DEMO6": 8.0,
+}
+
+
+class MockMarketDataProvider:
+    """MarketDataProvider for the fictional companies. Each one is similar to all others."""
+
+    info = MOCK_INFO
+    is_configured = True
+
+    def quote_url(self, company: CompanyRecord) -> None:
+        return None
+
+    def fetch_quote(self, company: CompanyRecord) -> bytes:
+        return json.dumps(_MOCK_PRICES[company.ticker]).encode()
+
+    def read_quote(self, content: bytes) -> Quote:
+        return Quote(json.loads(content), "USD", datetime(2026, 1, 2, 21, tzinfo=UTC))
+
+    def peers_url(self, company: CompanyRecord) -> None:
+        return None
+
+    def fetch_peers(self, company: CompanyRecord) -> bytes:
+        return json.dumps(list(_MOCK_PRICES)).encode()
+
+    def read_peers(self, content: bytes) -> list[str]:
+        return json.loads(content)

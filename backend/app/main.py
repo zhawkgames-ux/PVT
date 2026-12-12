@@ -25,7 +25,12 @@ from app.api.routes import companies, health, valuation
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.providers.base import CompanyDirectoryProvider, ProviderNotConfiguredError
-from app.providers.mock import MockCompanyDirectoryProvider, MockCompanyProfileProvider
+from app.providers.finnhub import FinnhubProvider
+from app.providers.mock import (
+    MockCompanyDirectoryProvider,
+    MockCompanyProfileProvider,
+    MockMarketDataProvider,
+)
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import (
     SecCompanyDirectoryProvider,
@@ -33,17 +38,22 @@ from app.providers.sec_edgar import (
     SecFundamentalsProvider,
     SecProfileProvider,
 )
+from app.services.company_comps import CompsService
 from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
 from app.services.document_cache import DocumentCache
+from app.services.market_data import MarketDataService
 
 logger = logging.getLogger(__name__)
 
 # A company's industry hardly ever changes, and a stored profile takes about 1 KB.
 PROFILE_MAX_AGE = timedelta(days=7)
 PROFILE_CACHE_SIZE = 10_000
+# Finnhub's limit is per minute, so a refused request is worth another try soon.
+MARKET_DATA_BACKOFF = timedelta(minutes=1)
+MARKET_DATA_CACHE_SIZE = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +63,7 @@ class Services:
     directory: CompanyDirectoryService
     financials: CompanyFinancialsService
     profiles: CompanyProfileService
+    market: MarketDataService
 
 
 def build_services(settings: Settings) -> Services:
@@ -99,7 +110,24 @@ def build_services(settings: Settings) -> Services:
             session_factory, max_age=PROFILE_MAX_AGE, max_documents=PROFILE_CACHE_SIZE
         ),
     )
-    return Services(directory, financials, profiles)
+    market = MarketDataService(
+        directory=directory,
+        live_provider=FinnhubProvider(settings.finnhub_api_key),
+        mock_provider=MockMarketDataProvider(),
+        quote_cache=DocumentCache(
+            session_factory,
+            max_age=timedelta(minutes=settings.quote_max_age_minutes),
+            max_documents=MARKET_DATA_CACHE_SIZE,
+            failure_backoff=MARKET_DATA_BACKOFF,
+        ),
+        peer_cache=DocumentCache(
+            session_factory,
+            max_age=PROFILE_MAX_AGE,
+            max_documents=MARKET_DATA_CACHE_SIZE,
+            failure_backoff=MARKET_DATA_BACKOFF,
+        ),
+    )
+    return Services(directory, financials, profiles, market)
 
 
 def create_app(
@@ -140,6 +168,8 @@ def create_app(
     app.state.financials_service = services.financials
     app.state.dcf_service = CompanyDcfService(services.financials)
     app.state.profile_service = services.profiles
+    app.state.market_service = services.market
+    app.state.comps_service = CompsService(services.financials, services.market)
     app.include_router(health.router)
     app.include_router(companies.router)
     app.include_router(valuation.router)

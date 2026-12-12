@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     )
     sec_timeout_seconds: float = Field(default=15.0, gt=0)
 
+    finnhub_api_key: str = Field(
+        default="",
+        repr=False,  # so that printing the settings can't reveal it
+        description="Free key for share prices. Without it, prices are entered by hand.",
+    )
+    quote_max_age_minutes: float = Field(default=15.0, gt=0)
+
     directory_max_age_hours: float = Field(default=24.0, gt=0)
     financials_max_age_hours: float = Field(default=24.0, gt=0)
     financials_cache_max_companies: int = Field(

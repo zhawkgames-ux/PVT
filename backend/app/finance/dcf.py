@@ -157,7 +157,7 @@ def value_company(assumptions: Assumptions, bridge: Bridge) -> Valuation:
     terminal_factor = years[-1].discount_factor
 
     enterprise_value = sum(y.present_value for y in years) + terminal_value * terminal_factor
-    equity_value = _equity_value(enterprise_value, bridge)
+    equity_value = equity_value_of(enterprise_value, bridge)
     per_share = (
         equity_value / bridge.diluted_shares
         if equity_value is not None and bridge.diluted_shares is not None
@@ -291,7 +291,8 @@ def _discount_factor(a: Assumptions, year: int) -> float:
     return (1 + a.wacc) ** -(year - 0.5 if a.mid_year else year)
 
 
-def _equity_value(enterprise_value: float, bridge: Bridge) -> float | None:
+def equity_value_of(enterprise_value: float, bridge: Bridge) -> float | None:
+    """What is left for the shareholders, or None while an item in between is unknown."""
     added = (bridge.cash, bridge.investments)
     subtracted = (bridge.debt, bridge.preferred_stock, bridge.outside_owners)
     total = enterprise_value

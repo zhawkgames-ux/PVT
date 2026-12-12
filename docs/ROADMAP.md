@@ -94,13 +94,14 @@ value); mid-year vs. end-of-year discounting; error cases. *Later options:* savi
 
 ---
 
-## Phase 4: Comparable company analysis ← *next*
+## Phase 4: Comparable company analysis (complete, 2026-12-12)
+
+Method and limits: [COMPS.md](COMPS.md).
 
 - **Market prices.** Add a `MarketDataProvider`. The SEC has no prices, so this needs a separate
-  source: a free-tier API with a key in `.env`, plus manual price entry labelled "user input". The
-  provider is chosen at the start of this phase.
-- **Market cap and EV.** Market cap = price × shares outstanding, with as-of dates.
-  EV = market cap + debt + preferred + non-controlling interests − cash.
+  source: Finnhub's free plan with a key in `.env`, plus manual price entry labelled "yours".
+- **Market cap and EV.** Market cap = price × diluted shares, with as-of dates.
+  EV = market cap + debt + preferred + non-controlling interests − cash − investments.
 - **Multiples.** Trailing-twelve-month (LTM) metrics come from quarterly data. Multiples: EV/Revenue,
   EV/EBITDA, EV/EBIT, P/E and P/B where meaningful. Negative or meaningless multiples show as "NM" and
   are excluded from statistics.
@@ -111,7 +112,7 @@ Tests: multiple math, NM rules, statistics with exclusions, the implied-value br
 
 ---
 
-## Phase 5: Valuation dashboard
+## Phase 5: Valuation dashboard ← *next*
 
 - Scenarios: bull, base and bear as named sets of assumption overrides, saved in the database.
 - "Football field" chart: DCF range (from the sensitivity grid), comps range (25th–75th percentile multiples), scenario values.
@@ -135,4 +136,6 @@ Tests: multiple math, NM rules, statistics with exclusions, the implied-value br
 - CI (GitHub Actions): run tests and lint on every push.
 - Postgres on a managed free tier, with Alembic migrations.
 - Deployment: frontend and backend on free or low-cost hosts, chosen when we get there. Dockerfile for the backend.
+- Share prices: Finnhub's free plan doesn't allow showing them to others. A public version has to leave
+  them out, use the mock companies, or use a source that allows it.
 - README screenshots, a demo GIF and an architecture diagram.

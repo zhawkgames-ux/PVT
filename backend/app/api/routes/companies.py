@@ -1,4 +1,4 @@
-"""Company endpoints: search, lookup, profile, financials, and starting point for a DCF."""
+"""Company endpoints: search, lookup, profile, financials, starting point for a DCF, and comps."""
 
 from __future__ import annotations
 
@@ -6,7 +6,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from app.api.deps import DcfServiceDep, DirectoryServiceDep, FinancialsServiceDep, ProfileServiceDep
+from app.api.deps import (
+    CompsServiceDep,
+    DcfServiceDep,
+    DirectoryServiceDep,
+    FinancialsServiceDep,
+    MarketServiceDep,
+    ProfileServiceDep,
+)
 from app.providers.base import ProviderDataError, ProviderError
 from app.schemas.common import DataSource
 from app.schemas.company import (
@@ -16,6 +23,7 @@ from app.schemas.company import (
     CompanySearchResult,
     ProfileResponse,
 )
+from app.schemas.comps import CompsRequest, CompsResponse, PeersResponse
 from app.schemas.financials import FinancialsResponse
 from app.schemas.valuation import CompanyDcfResponse
 from app.services.company_financials import Frequency
@@ -115,6 +123,38 @@ def get_dcf(service: DcfServiceDep, ticker: Ticker) -> CompanyDcfResponse:
     if result is None:
         raise _unknown_ticker(ticker, directory_report)
     return CompanyDcfResponse.from_dcf(result)
+
+
+@router.get(
+    "/{ticker}/peers",
+    summary="Companies that the market data source considers similar",
+)
+def get_peers(service: MarketServiceDep, ticker: Ticker) -> PeersResponse:
+    """Suggestions are optional, so a source that can't help gives an empty list and the reason."""
+    try:
+        peers, directory_report = service.similar_companies(ticker)
+    except ProviderError as exc:
+        return PeersResponse(peers=[], message=str(exc))
+    if peers is None:
+        raise _unknown_ticker(ticker, directory_report)
+    message = None if peers else f"{service.provider_name} suggests no similar companies."
+    return PeersResponse(peers=[CompanyDetail.from_record(p) for p in peers], message=message)
+
+
+# A POST because of its long input. It calculates and stores nothing.
+@router.post(
+    "/{ticker}/comps",
+    summary="Compare a company with its peers by trading multiples",
+    responses=SOURCE_PROBLEMS,
+)
+def compare(service: CompsServiceDep, ticker: Ticker, request: CompsRequest) -> CompsResponse:
+    try:
+        comps, directory_report = service.compare(ticker, request.peers, request.entries())
+    except ProviderError as exc:
+        raise _source_problem(exc) from exc
+    if comps is None:
+        raise _unknown_ticker(ticker, directory_report)
+    return CompsResponse.from_comps(comps)
 
 
 def _source_problem(error: ProviderError) -> HTTPException:

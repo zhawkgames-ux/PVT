@@ -9,15 +9,16 @@ Available now
     CompanyDirectoryProvider    who exists: ticker, name, CIK, exchange        (Phase 1)
     FundamentalsProvider        reported financial-statement facts             (Phase 2)
     CompanyProfileProvider      sector and industry                            (Phase 2)
+    MarketDataProvider          share prices and similar companies             (Phase 4)
 
 Added in the phase that needs them, not before
-    MarketDataProvider          share prices for market cap and multiples      (Phase 4)
     FilingDocumentsProvider     filing text for the research assistant         (Phase 6)
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 
@@ -49,6 +50,15 @@ class CompanyProfile:
     sector: str | None  # broad group, e.g. "Technology"
     industry: str | None  # e.g. "Electronic Computers"
     sic_code: str | None  # Standard Industrial Classification, e.g. "3571"
+
+
+@dataclass(frozen=True, slots=True)
+class Quote:
+    """The latest share price."""
+
+    price: float
+    currency: str  # e.g. "USD"
+    as_of: datetime  # of the last trade, UTC
 
 
 class ProviderError(Exception):
@@ -126,4 +136,35 @@ class CompanyProfileProvider(Protocol):
 
     def read_profile(self, content: bytes) -> CompanyProfile:
         """Interpret what ``fetch_profile`` returned, which may come from the cache."""
+        ...
+
+
+class MarketDataProvider(Protocol):
+    """A source of share prices that also knows which companies are similar.
+
+    Like a profile, each answer is fetched and interpreted in two steps, so that it can be cached
+    exactly as received.
+    """
+
+    info: ProviderInfo
+    is_configured: bool  # False while a required API key is missing
+
+    def quote_url(self, company: CompanyRecord) -> str | None:
+        """Where the price can be downloaded. It must not contain an API key."""
+        ...
+
+    def fetch_quote(self, company: CompanyRecord) -> bytes:
+        """Download the latest price. Raise a ProviderError subclass on failure."""
+        ...
+
+    def read_quote(self, content: bytes) -> Quote: ...
+
+    def peers_url(self, company: CompanyRecord) -> str | None: ...
+
+    def fetch_peers(self, company: CompanyRecord) -> bytes:
+        """Download the tickers of similar companies. Raise a ProviderError on failure."""
+        ...
+
+    def read_peers(self, content: bytes) -> list[str]:
+        """Tickers as the SEC writes them. They can include the company itself."""
         ...

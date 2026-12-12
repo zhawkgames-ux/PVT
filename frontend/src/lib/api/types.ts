@@ -259,6 +259,85 @@ export interface CompanyDcfResponse {
   source: DataSource;
 }
 
+export type MultipleId =
+  | "ev_revenue"
+  | "ev_ebitda"
+  | "ev_ebit"
+  | "price_earnings"
+  | "price_book";
+
+export interface PeersResponse {
+  peers: CompanyDetail[];
+  message: string | null; // why there are no suggestions
+}
+
+/** Prices and debts are the user's own, by ticker. */
+export interface CompsRequest {
+  peers: string[];
+  prices: Record<string, number>;
+  debts: Record<string, number>;
+}
+
+export interface Multiple {
+  value: number | null;
+  status: "ok" | "not_meaningful" | "missing";
+  reason: string | null;
+}
+
+export interface CompsRow {
+  ticker: string;
+  company: CompanyDetail | null; // null when the ticker isn't known
+  problem: string | null; // why there are no figures or no market value
+  is_financial: boolean;
+  currency: string | null;
+  period: string | null;
+  period_end: string | null;
+  price: {
+    value: number | null;
+    origin: "market" | "user" | "none";
+    as_of: string | null;
+    problem: string | null;
+  };
+  market_cap: number | null;
+  enterprise_value: number | null;
+  debt: number | null;
+  debt_origin: "reported" | "user" | "none";
+  revenue: number | null;
+  revenue_growth: number | null;
+  ebitda: number | null;
+  ebitda_margin: number | null;
+  net_income: number | null;
+  multiples: Partial<Record<MultipleId, Multiple>>; // empty without figures
+  notes: Note[];
+  source: DataSource | null;
+}
+
+/** Of the peers with a meaningful multiple. Low and high are the 25th and 75th percentile. */
+export interface MultipleStatistics {
+  count: number;
+  low: number;
+  median: number;
+  mean: number;
+  high: number;
+}
+
+/** Value per share at the peers' low, median and high multiple. */
+export interface ImpliedValue {
+  low: number | null;
+  median: number | null;
+  high: number | null;
+  median_to_price: number | null;
+  reason: string | null;
+}
+
+export interface CompsResponse {
+  target: CompsRow;
+  peers: CompsRow[];
+  statistics: Record<MultipleId, MultipleStatistics | null>;
+  implied: Partial<Record<MultipleId, ImpliedValue>>; // empty when the company has no figures
+  notes: Note[];
+}
+
 export interface ExchangeCount {
   exchange: string;
   tickers: number;
@@ -281,4 +360,5 @@ export interface SystemStatus {
   data_provider: "sec" | "mock";
   sec_user_agent_configured: boolean;
   company_directory: CompanyDirectoryStatus;
+  market_data: { provider_name: string; is_configured: boolean };
 }

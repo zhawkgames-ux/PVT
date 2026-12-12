@@ -9,11 +9,14 @@
 import type {
   CompanyDcfResponse,
   CompanyResponse,
+  CompsRequest,
+  CompsResponse,
   CompanySearchResponse,
   DcfInputs,
   DcfResult,
   FinancialsResponse,
   Frequency,
+  PeersResponse,
   ProfileResponse,
   SystemStatus,
 } from "@/lib/api/types";
@@ -127,6 +130,26 @@ export function getCompanyDcf(ticker: string): Promise<CompanyDcfResponse | null
 /** The model itself runs in the backend, so that there is only one, tested, implementation. */
 export function calculateDcf(inputs: DcfInputs, signal?: AbortSignal): Promise<DcfResult> {
   return apiPost<DcfResult>("/api/valuation/dcf", inputs, signal);
+}
+
+/** Companies that the market data source considers similar. */
+export function getPeers(ticker: string): Promise<PeersResponse | null> {
+  return getForTicker<PeersResponse>(ticker, "/peers");
+}
+
+/** A company next to its peers, or null when no company has this ticker. */
+export async function compareCompanies(
+  ticker: string,
+  request: CompsRequest,
+  signal?: AbortSignal,
+): Promise<CompsResponse | null> {
+  try {
+    const path = `/api/companies/${encodeURIComponent(ticker)}/comps`;
+    return await apiPost<CompsResponse>(path, request, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {

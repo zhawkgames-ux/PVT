@@ -188,3 +188,23 @@ points to the old one; old entries are never rewritten.
   Details and the numbers behind it are in [VALUATION.md](VALUATION.md).
 - **Alternative:** the textbook shortcut, last year's cash flow plus growth. It undervalues companies
   that are expanding and overstates the tax benefit of old acquisitions.
+
+### D28. Finnhub for share prices, and entering them by hand
+- **Choice:** Finnhub's free plan. Its website states 60 requests per minute and US coverage (checked
+  2026-12-12). The key is optional, because every price can also be typed in.
+- **Why:** a comparison needs a price for each company at once. 60 per minute covers the largest group
+  (13 companies) several times. Finnhub also suggests similar companies.
+- **Alternatives:** Tiingo allows 50 requests per hour, which a few comparisons use up. Alpha Vantage
+  allows about 25 per day, according to third-party comparisons. Unofficial Yahoo Finance libraries need no
+  key but aren't an agreed service and can stop working any day.
+- **Cost:** personal use only, so a public version can't show these prices (see ROADMAP, Phase 7).
+- **Safety:** the key is sent in a header. The address of each download is stored in the database, and a key
+  in it would be stored too.
+
+### D29. A person chooses the peers
+- **Why:** which companies are comparable is the main judgment in this method, and no list makes it well.
+  Suggestions fill the page once, and after that the choice stays in the page's address.
+
+### D30. Multiples without meaning are left out, never shown as numbers
+- **Why:** a loss gives a negative P / E, which would count as the cheapest company of the group. Details are
+  in [COMPS.md](COMPS.md).

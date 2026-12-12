@@ -26,14 +26,36 @@ const RESULT_LIMIT = 8;
 /** The latest finished search: its results, or why it failed. */
 type Outcome = { term: string; response: CompanySearchResponse } | { term: string; error: string };
 
-/**
- * Company search in the top bar, built as an ARIA combobox.
- *
- * Typing searches tickers and names after a short pause. ↑/↓ choose a result, Enter opens it,
- * Escape closes the list. "/" or ⌘K / Ctrl+K focus the box from anywhere on the page.
- */
+/** The search in the top bar: choosing a company opens its page. */
 export function CompanySearch() {
   const router = useRouter();
+  return (
+    <CompanyPicker
+      label="Search companies by ticker or name"
+      placeholder="Search ticker or company"
+      isMainSearch
+      onChoose={(company) => router.push(companyHref(company.ticker))}
+    />
+  );
+}
+
+/**
+ * A search box for companies, built as an ARIA combobox.
+ *
+ * Typing searches tickers and names after a short pause. ↑/↓ choose a result, Enter opens it,
+ * Escape closes the list. "/" or ⌘K / Ctrl+K focus the main search from anywhere on the page.
+ */
+export function CompanyPicker({
+  label,
+  placeholder,
+  isMainSearch = false,
+  onChoose,
+}: {
+  label: string;
+  placeholder: string;
+  isMainSearch?: boolean;
+  onChoose: (company: CompanySearchResult) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   // Enter was pressed before the results for the current text arrived: open the first one then.
   const openWhenReadyRef = useRef(false);
@@ -63,8 +85,8 @@ export function CompanySearch() {
     setQuery("");
     setOutcome(null);
     setOpen(false);
-    inputRef.current?.blur();
-    router.push(companyHref(company.ticker));
+    if (isMainSearch) inputRef.current?.blur(); // otherwise more companies may follow
+    onChoose(company);
   }
 
   function retry() {
@@ -104,6 +126,7 @@ export function CompanySearch() {
 
   // "/" (outside text fields) and ⌘K / Ctrl+K jump to the search box.
   useEffect(() => {
+    if (!isMainSearch) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (typeof event.key !== "string") return; // autofill fires keydown events without a key
       const commandK =
@@ -121,7 +144,7 @@ export function CompanySearch() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [isMainSearch]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
@@ -187,7 +210,7 @@ export function CompanySearch() {
         ref={inputRef}
         type="text"
         role="combobox"
-        aria-label="Search companies by ticker or name"
+        aria-label={label}
         aria-autocomplete="list"
         aria-expanded={showResults}
         aria-controls={listboxId}
@@ -197,7 +220,7 @@ export function CompanySearch() {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="go"
-        placeholder="Search ticker or company"
+        placeholder={placeholder}
         value={query}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
@@ -205,7 +228,7 @@ export function CompanySearch() {
         onBlur={() => setOpen(false)}
         className="h-8 w-full rounded-md border border-line bg-canvas pl-8 pr-8 text-[13px] text-ink placeholder:text-ink-subtle hover:border-line-strong focus:border-accent focus-visible:outline-none"
       />
-      {query === "" ? (
+      {query === "" && isMainSearch ? (
         <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 sm:flex">
           <Kbd>/</Kbd>
         </span>
@@ -213,7 +236,10 @@ export function CompanySearch() {
 
       <div
         hidden={!showPanel}
-        className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-line-strong bg-panel-raised shadow-xl shadow-black/40 max-sm:fixed max-sm:inset-x-2 max-sm:top-[3.25rem]"
+        className={cx(
+          "absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-line-strong bg-panel-raised shadow-xl shadow-black/40",
+          isMainSearch && "max-sm:fixed max-sm:inset-x-2 max-sm:top-[3.25rem]",
+        )}
       >
         <ul
           id={listboxId}

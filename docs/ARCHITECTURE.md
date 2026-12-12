@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 3 (DCF model) complete. This document describes the target system and marks
+> **Status:** Phase 4 (comparable companies) complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture
@@ -39,7 +39,7 @@ The terminal is two applications that talk to each other over HTTP:
 │ cached source data, │  │ SEC company ticker directory  P1 ✓   │
 │ saved models (later)│  │ SEC Company Facts             P2 ✓   │
 └─────────────────────┘  │ SEC company profiles          P2 ✓   │
-                         │ Market-price provider            P4  │
+                         │ Finnhub: share prices, peers         │
                          │ SEC filing documents (for AI)    P6  │
                          └──────────────────────────────────────┘
 ```
@@ -98,6 +98,14 @@ calculation.
    nothing. Impossible assumptions, such as terminal growth above the WACC, get a 422 with a sentence
    that the page shows as is.
 
+### What happens on the Comps page
+
+1. The peers are in the page's address, for example `?peers=MSFT,GOOGL`, so they survive a reload. If there
+   are none, `GET /api/companies/AAPL/peers` asks Finnhub for suggestions.
+2. `POST /api/companies/AAPL/comps` sends the peers and everything the user entered. `CompsService` reads
+   up to six companies at a time and keeps their figures in memory, so that a changed price is quick.
+3. Prices are cached for 15 minutes. If one peer fails, its row says why and the others still work.
+
 ### Sector and industry
 
 The Overview page asks for `GET /api/companies/AAPL/profile` separately, so a problem there never
@@ -116,7 +124,7 @@ supports:
 | `CompanyDirectoryProvider`: who exists? ticker, name, CIK, exchange | P1 | `SecCompanyDirectoryProvider` ✓, `MockCompanyDirectoryProvider` ✓ |
 | `FundamentalsProvider`: reported statement facts | P2 | `SecFundamentalsProvider` ✓, `MockFundamentalsProvider` ✓ |
 | `CompanyProfileProvider`: sector and industry | P2 | `SecProfileProvider` ✓, `MockCompanyProfileProvider` ✓ |
-| `MarketDataProvider`: prices, for market cap and multiples | P4 | To be chosen in Phase 4 (see ROADMAP) |
+| `MarketDataProvider`: prices, for market cap and multiples | P4 | ✓ Finnhub (optional key), mock |
 | `FilingDocumentsProvider`: filing text, for the AI assistant | P6 | SEC EDGAR archives (planned) |
 
 ```python
@@ -178,6 +186,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   ├── ARCHITECTURE.md          ✓ this file
 │   ├── ROADMAP.md               ✓ milestone plan + checklists
 │   ├── DATA_MAPPING.md          ✓ from SEC tags to standard metrics, accuracy, known limits
+│   ├── COMPS.md                 ✓ comparable companies: formulas, prices, limits
 │   ├── VALUATION.md             ✓ the DCF model: formulas, starting assumptions, limits
 │   └── DECISIONS.md             ✓ why we chose what we chose
 ├── backend/
@@ -194,11 +203,11 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   │   ├── deps.py          ✓ FastAPI dependencies
 │   │   │   └── routes/          ✓ health.py, companies.py, valuation.py
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
-│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, document_cache.py
-│   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py · P4 market data
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, market_data.py, document_cache.py
+│   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py, finnhub.py
 │   │   ├── db/                  ✓ models.py, session.py
 │   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios, valuation_items
-│   │   └── finance/             ✓ dcf.py, starting_point.py · P4 comps.py (pure functions)
+│   │   └── finance/             ✓ latest.py, dcf.py, starting_point.py, comps.py (pure functions)
 │   └── tests/
 │       ├── fixtures/            ✓ small recorded samples of real source payloads
 │       └── test_*.py            ✓
@@ -212,7 +221,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── not-found.tsx    ✓ 404 page
         │   ├── error.tsx        ✓ last-resort error page (expected errors are shown in place)
         │   └── companies/[ticker]/
-        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · P4 comps/ · P5 valuation/ · P6 research/
+        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · ✓ comps/ · P5 valuation/ · P6 research/
         │       └── not-found.tsx ✓ unknown ticker
         ├── components/
         │   ├── layout/          ✓ AppShell, TopBar, Sidebar (drawer on mobile), StatusBar, DataModeBadge
@@ -220,6 +229,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── search/          ✓ CompanySearch (ARIA combobox, `/` and ⌘K)
         │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
         │   ├── financials/      ✓ charts, table, details of the selected figure, notes
+        │   ├── comps/           ✓ table of peers, values at their multiples, chart
         │   ├── dcf/             ✓ projection, assumptions, steps to the value per share, sensitivity
         │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, sector and industry, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
@@ -228,6 +238,7 @@ These rules apply to every phase. Code review should reject changes that break t
             ├── api/             ✓ typed API client + response types
             ├── charts.ts        ✓ what the Financials charts show, including gaps and warnings
             ├── data-mode.ts     ✓ live / stale / mock / offline, derived from /api/status
+            ├── comps.ts         ✓ the Comps page: peers, entries, and the request to the backend
             ├── dcf.ts           ✓ the DCF form: entries, missing values, and the request to the backend
             ├── format.ts        ✓ number and date formatting
             ├── modules.ts       ✓ navigation config: modules and their phases
@@ -256,7 +267,7 @@ All configuration comes from environment variables. For local development, put t
 - **Tables (P1):** `companies` holds the cached SEC directory, real data only. `dataset_syncs`
   records when each cached dataset was refreshed and from where.
 - **Tables (P2):** `cached_documents` holds downloaded Company Facts files, compressed and unchanged.
-- **Planned:** saved DCF models and scenarios (P3/P5); comparable-company sets (P4); Alembic
+- **Planned:** saved DCF models, scenarios and sets of peers (P5); Alembic
   migrations once an existing table changes (D20).
 
 ## 8. Testing strategy

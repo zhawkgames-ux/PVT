@@ -30,6 +30,7 @@ function statusWith(source: Partial<DataSource>): SystemStatus {
       max_age_hours: 24,
       last_error: null,
     },
+    market_data: { provider_name: "Finnhub", is_configured: false },
   };
 }
 

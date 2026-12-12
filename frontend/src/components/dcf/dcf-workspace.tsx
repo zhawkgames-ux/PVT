@@ -10,7 +10,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { Stat } from "@/components/ui/stat";
-import { useDcfResult } from "@/hooks/use-dcf-result";
+import { useCalculation } from "@/hooks/use-calculation";
+import { calculateDcf } from "@/lib/api/client";
 import type { CompanyDcfResponse, DcfStart, DcfValueName } from "@/lib/api/types";
 import { cx } from "@/lib/cx";
 import {
@@ -62,7 +63,7 @@ export function DcfWorkspace({ data, start }: { data: CompanyDcfResponse; start:
   const [initialInputs] = useState(() => toInputs(startingForm(start), start).inputs);
 
   const { inputs, missing } = toInputs(form, start);
-  const { result, error, isPending } = useDcfResult(inputs, {
+  const { result, error, isPending } = useCalculation(calculateDcf, inputs, {
     inputs: initialInputs,
     result: data.result,
   });

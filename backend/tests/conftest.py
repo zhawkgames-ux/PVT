@@ -20,17 +20,23 @@ from app.config import Settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.main import PROFILE_MAX_AGE, Services, create_app
 from app.providers.base import CompanyRecord, ProviderError
-from app.providers.mock import MockCompanyDirectoryProvider, MockCompanyProfileProvider
+from app.providers.mock import (
+    MockCompanyDirectoryProvider,
+    MockCompanyProfileProvider,
+    MockMarketDataProvider,
+)
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import parse_ticker_directory
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
 from app.services.document_cache import DocumentCache
+from app.services.market_data import MarketDataService
 from tests.fakes import (
     FakeClock,
     FakeDirectoryProvider,
     FakeFundamentalsProvider,
+    FakeMarketDataProvider,
     FakeProfileProvider,
 )
 
@@ -131,6 +137,7 @@ def make_client(
         raise_server_exceptions: bool = True,
         fundamentals: FakeFundamentalsProvider | None = None,
         profiles: FakeProfileProvider | None = None,
+        market: FakeMarketDataProvider | None = None,
         **service_kwargs: Any,
     ) -> TestClient:
         settings = Settings(
@@ -149,9 +156,20 @@ def make_client(
                 session_factory, max_age=PROFILE_MAX_AGE, max_documents=10, clock=clock
             ),
         )
+        cache = DocumentCache(
+            session_factory, max_age=timedelta(minutes=15), max_documents=10, clock=clock
+        )
+        market_service = MarketDataService(
+            directory=directory,
+            live_provider=market or FakeMarketDataProvider(),
+            mock_provider=MockMarketDataProvider(),
+            quote_cache=cache,
+            peer_cache=cache,
+        )
+        financials = make_financials(directory, fundamentals)
         app = create_app(
             settings,
-            services=Services(directory, make_financials(directory, fundamentals), profile_service),
+            services=Services(directory, financials, profile_service, market_service),
             refresh_on_startup=False,
         )
         return TestClient(app, raise_server_exceptions=raise_server_exceptions)

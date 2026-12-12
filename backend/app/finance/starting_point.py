@@ -16,22 +16,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
 
 from app.finance.dcf import Assumptions, Bridge
-from app.financials.facts import Fact
-from app.financials.periods import History, Period, Report
-from app.financials.picks import Missing, Note, Pick, Values, is_financial_firm
+from app.finance.latest import PastYear, StartingValue, divide, past_years, read_latest_figures
+from app.financials.periods import History, Period
+from app.financials.picks import Note, Values
 from app.financials.statements import Cell, Statements
-from app.financials.valuation_items import (
-    NoneReported,
-    cash_total_with_investments,
-    diluted_shares,
-    investments,
-    outside_owners,
-    preferred_stock,
-    trade_working_capital,
-)
+from app.financials.valuation_items import trade_working_capital
 
 HORIZONS = (5, 10)  # projected years the user can choose between
 DEFAULT_HORIZON = 5
@@ -47,34 +38,6 @@ GROWTH_LIMITS = (-0.10, 0.25)  # hardly any company keeps up more than this for 
 UNEVEN_MARGIN = 0.08  # between the best and the worst of the averaged years
 USUAL_TAX_RATES = (0.10, 0.40)
 USUAL_WORKING_CAPITAL = (-0.20, 0.40)
-
-Kind = Literal["reported", "history", "general", "missing"]
-
-
-@dataclass(frozen=True, slots=True)
-class StartingValue:
-    value: float | None
-    kind: Kind
-    explanation: str
-    notes: tuple[Note, ...] = ()
-    facts: tuple[Fact, ...] = ()  # the filed amounts behind a reported value
-
-
-@dataclass(frozen=True, slots=True)
-class PastYear:
-    """Twelve reported months, next to which the projection can be judged."""
-
-    label: str
-    end: Period
-    revenue: float | None
-    growth: float | None
-    operating_income: float | None
-    depreciation: float | None
-    capex: float | None
-
-    @property
-    def margin(self) -> float | None:
-        return _divide(self.operating_income, self.revenue)
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,24 +112,16 @@ def derive_starting_point(
 ) -> StartingPoint:
     if not annual.periods:
         raise NoStartingPoint("There is no annual report to start from.")
-    report = _latest_report(history)
-    values = report.values(report.period.start, report.period.end)
-    annual_report = history.annual_reports[-1] if history.annual_reports else report
-    annual_values = annual_report.values(annual_report.period.start, annual_report.period.end)
-    if is_financial_firm(annual_values):
+    latest = read_latest_figures(annual, quarterly, history)
+    if latest.is_financial:
         raise NoStartingPoint(
             "This kind of DCF doesn't suit banks and insurers. Borrowing and lending is their "
             "business, so there is no meaningful cash flow before interest. Comparing them with "
-            "similar companies works better, and that module comes next."
+            "similar companies on the Comps page works better."
         )
 
-    years = _past_years(annual)
-    recent = _last_twelve_months(annual, quarterly, report)
-    if recent is None:
-        base, balances, column = years[-1], annual, -1
-        report, values = annual_report, annual_values
-    else:
-        base, balances, column = recent, quarterly, -1
+    years = past_years(annual)
+    base = latest.year
     if base.revenue is None or base.revenue <= 0:
         raise NoStartingPoint(
             "This company reports no revenue yet, or not under a standard tag. The model "
@@ -175,12 +130,11 @@ def derive_starting_point(
 
     last_years = years[-YEARS_OF_HISTORY:]
     growth = _growth(years)
-    outstanding = balances.rows["shares_outstanding"][column].value
     shown = years[-YEARS_OF_HISTORY:]
     return StartingPoint(
         basis=base.end,
         base_label=base.label,
-        history=tuple(shown) if recent is None else (*shown, recent),
+        history=(*shown, base) if latest.is_recent else tuple(shown),
         base_revenue=StartingValue(base.revenue, "reported", f"Revenue, {base.label}."),
         revenue_growth={horizon: _fade(growth.value, horizon) for horizon in HORIZONS},
         growth_explanation=growth,
@@ -198,7 +152,7 @@ def derive_starting_point(
             "Capital expenditures",
             annual.rows["capital_expenditures"],
         ),
-        working_capital_rate=_working_capital(annual_values, years[-1]),
+        working_capital_rate=_working_capital(latest.annual_values, years[-1]),
         wacc=StartingValue(
             GENERAL_WACC,
             "general",
@@ -218,77 +172,12 @@ def derive_starting_point(
             "After the projection the company grows slowly, so it invests a little more than its "
             "assets lose in value. 100% would mean no growth in assets at all.",
         ),
-        cash=_balance(balances.rows["cash"][column], "Cash and equivalents"),
-        investments=_investments(values),
-        debt=_balance(balances.rows["debt"][column], "Total debt"),
-        preferred_stock=_claim(preferred_stock(values)),
-        outside_owners=_claim(outside_owners(values)),
-        diluted_shares=_shares(values, outstanding, report),
-    )
-
-
-# ------------------------------------------------------------------------- the basis
-
-
-def _latest_report(history: History) -> Report:
-    reports = (*history.annual_reports, *history.quarterly_reports)
-    return max(reports, key=lambda report: (report.period.end, report.filing.filed))
-
-
-def _past_years(annual: Statements) -> list[PastYear]:
-    revenues = [cell.value for cell in annual.rows["revenue"]]
-    result = []
-    for index, period in enumerate(annual.periods):
-        before = index - 1
-        follows = index > 0 and abs((period.start - annual.periods[before].end).days) < 32
-        previous = revenues[before] if follows else None
-        result.append(
-            PastYear(
-                label=period.label,
-                end=period,
-                revenue=revenues[index],
-                growth=_growth_rate(previous, revenues[index]),
-                operating_income=annual.rows["operating_income"][index].value,
-                depreciation=annual.rows["depreciation_and_amortization"][index].value,
-                capex=annual.rows["capital_expenditures"][index].value,
-            )
-        )
-    return result
-
-
-def _last_twelve_months(
-    annual: Statements, quarterly: Statements, report: Report
-) -> PastYear | None:
-    """The last four quarters, if they reach further than the last fiscal year."""
-    quarters = quarterly.periods[-4:]
-    if len(quarters) < 4 or (quarters[-1].end - annual.periods[-1].end).days < 45:
-        return None
-    if abs((report.period.end - quarters[-1].end).days) > 10:
-        return None
-    if not 350 <= (quarters[-1].end - quarters[0].start).days <= 380:
-        return None
-
-    def total(metric_id: str, first: int = -4) -> float | None:
-        last = first + 4
-        cells = quarterly.rows[metric_id][first : last or None]
-        values = [cell.value for cell in cells]
-        if len(values) < 4 or any(value is None for value in values):
-            return None
-        return sum(value for value in values if value is not None)
-
-    revenue = total("revenue")
-    if revenue is None:
-        return None
-    year_before = quarterly.periods[-8:-4]
-    follows = len(year_before) == 4 and (quarters[0].start - year_before[-1].end).days < 32
-    return PastYear(
-        label=f"last four quarters, to {quarters[-1].label}",
-        end=quarters[-1],
-        revenue=revenue,
-        growth=_growth_rate(total("revenue", -8) if follows else None, revenue),
-        operating_income=total("operating_income"),
-        depreciation=total("depreciation_and_amortization"),
-        capex=total("capital_expenditures"),
+        cash=latest.cash,
+        investments=latest.investments,
+        debt=latest.debt,
+        preferred_stock=latest.preferred_stock,
+        outside_owners=latest.outside_owners,
+        diluted_shares=latest.diluted_shares,
     )
 
 
@@ -389,7 +278,7 @@ def _share_of_revenue(
 
 
 def _working_capital(values: Values, year: PastYear) -> StartingValue:
-    rate = _divide(trade_working_capital(values), year.revenue)
+    rate = divide(trade_working_capital(values), year.revenue)
     lowest, highest = USUAL_WORKING_CAPITAL
     if rate is not None and lowest <= rate <= highest:
         text = (
@@ -407,55 +296,6 @@ def _working_capital(values: Values, year: PastYear) -> StartingValue:
         f"needs {GENERAL_WORKING_CAPITAL_RATE * 100:.0f} cents of working capital."
     )
     return StartingValue(GENERAL_WORKING_CAPITAL_RATE, "general", text)
-
-
-# ------------------------------------------------------------------------ the bridge
-
-
-def _balance(cell: Cell, label: str) -> StartingValue:
-    if cell.value is None:
-        text = f"{cell.missing_reason} Enter an amount, or 0 if there is none."
-        return StartingValue(None, "missing", text)
-    facts = tuple(part.fact for part in cell.parts)
-    return StartingValue(cell.value, "reported", f"{label}.", cell.notes, facts)
-
-
-def _investments(values: Values) -> StartingValue:
-    hidden = cash_total_with_investments(values)
-    if hidden is not None:
-        total, cash = hidden
-        text = "Cash with short-term investments, minus cash alone."
-        return StartingValue(total.value - cash.value, "reported", text, facts=hidden)
-    return _claim(investments(values))
-
-
-def _claim(item: Pick | NoneReported) -> StartingValue:
-    if isinstance(item, NoneReported):
-        return StartingValue(0, "reported", f"{item.reason} Counted as zero.")
-    text = f"{item.formula or 'As reported'}."
-    return StartingValue(item.value, "reported", text, item.notes, item.facts)
-
-
-def _shares(values: Values, outstanding: float | None, report: Report) -> StartingValue:
-    result = diluted_shares(values, outstanding)
-    notes: tuple[Note, ...] = ()
-    if report.filing.form.startswith(("20-F", "40-F")):
-        text = (
-            "Foreign companies often trade in the US as depositary shares (ADS), which can stand "
-            "for several ordinary shares or a part of one. The value here is per ordinary share."
-        )
-        notes = (Note("info", text),)
-    if isinstance(result, Missing):
-        if outstanding is None:
-            text = f"{result.reason} Enter the number of shares."
-            return StartingValue(None, "missing", text, notes)
-        text = f"{result.reason} These are the shares outstanding, without options."
-        return StartingValue(outstanding, "reported", text, notes)
-    text = (
-        f"Average over {report.period.label}, including the shares that options and convertible "
-        "bonds would add."
-    )
-    return StartingValue(result.value, "reported", text, (*result.notes, *notes), result.facts)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -483,14 +323,6 @@ def _average_share(
 
 def _span(labels: Sequence[str]) -> str:
     return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} and {labels[-1]}"
-
-
-def _growth_rate(before: float | None, after: float | None) -> float | None:
-    return after / before - 1 if before and before > 0 and after is not None else None
-
-
-def _divide(amount: float | None, by: float | None) -> float | None:
-    return amount / by if amount is not None and by is not None and by > 0 else None
 
 
 def _rounded(rate: float) -> float:

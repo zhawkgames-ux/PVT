@@ -54,6 +54,7 @@ function SourceList({ status }: { status: SystemStatus }) {
   const now = useNow();
   const directory = status.company_directory;
   const { source } = directory;
+  const market = status.market_data;
   const sec = secState(status);
   const secRetrievedAt = source.provider_id === "sec_edgar" ? source.retrieved_at : null;
 
@@ -87,10 +88,20 @@ function SourceList({ status }: { status: SystemStatus }) {
         ) : null}
       </SourceRow>
       <SourceRow
-        name="Market data"
-        badge={<Badge>Phase 4</Badge>}
-        description="Share prices and market capitalization, needed for trading multiples. Not connected yet."
-      />
+        name={market.provider_name}
+        badge={
+          status.data_provider === "mock" ? (
+            <Badge>Off</Badge>
+          ) : market.is_configured ? (
+            <Badge tone="positive">Key set</Badge>
+          ) : (
+            <Badge>Optional</Badge>
+          )
+        }
+        description="Share prices and suggested peers for the Comps page. Free for personal use, with an API key."
+      >
+        {status.data_provider === "mock" || market.is_configured ? null : <PriceKeyHelp />}
+      </SourceRow>
       <SourceRow
         name="Mock data"
         badge={
@@ -138,5 +149,26 @@ function UserAgentHelp() {
       </pre>
       <p className="mt-1.5">It is sent only to sec.gov, in the User-Agent header of each request.</p>
     </Notice>
+  );
+}
+
+/** How to connect share prices. */
+export function PriceKeyHelp() {
+  return (
+    <p>
+      Create a free key at{" "}
+      <a
+        href="https://finnhub.io/register"
+        target="_blank"
+        rel="noreferrer"
+        className="text-accent hover:underline"
+      >
+        finnhub.io
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      , add it to <code className="font-mono">backend/.env</code> as{" "}
+      <code className="font-mono">FINNHUB_API_KEY=your_key</code>, and restart the backend. Until
+      then you can enter prices by hand.
+    </p>
   );
 }

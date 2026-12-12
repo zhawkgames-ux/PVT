@@ -5,9 +5,9 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app import __version__
-from app.api.deps import DirectoryServiceDep, SettingsDep
+from app.api.deps import DirectoryServiceDep, MarketServiceDep, SettingsDep
 from app.schemas.common import DataSource
-from app.schemas.status import CompanyDirectoryStatus, ExchangeCount, SystemStatus
+from app.schemas.status import CompanyDirectoryStatus, ExchangeCount, MarketDataStatus, SystemStatus
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -22,7 +22,9 @@ def health() -> dict[str, str]:
 
 
 @router.get("/status", summary="Data-source status")
-def system_status(settings: SettingsDep, directory: DirectoryServiceDep) -> SystemStatus:
+def system_status(
+    settings: SettingsDep, directory: DirectoryServiceDep, market: MarketServiceDep
+) -> SystemStatus:
     """Which data source is active, how fresh it is, and how much it covers."""
     status = directory.status()
     return SystemStatus(
@@ -41,5 +43,8 @@ def system_status(settings: SettingsDep, directory: DirectoryServiceDep) -> Syst
             auto_refresh_enabled=status.auto_refresh_enabled,
             max_age_hours=directory.max_age.total_seconds() / 3600,
             last_error=status.last_error,
+        ),
+        market_data=MarketDataStatus(
+            provider_name=market.provider_name, is_configured=market.is_configured
         ),
     )

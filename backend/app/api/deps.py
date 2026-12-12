@@ -11,10 +11,12 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.config import Settings
+from app.services.company_comps import CompsService
 from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
+from app.services.market_data import MarketDataService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -37,8 +39,18 @@ def get_profile_service(request: Request) -> CompanyProfileService:
     return request.app.state.profile_service
 
 
+def get_market_service(request: Request) -> MarketDataService:
+    return request.app.state.market_service
+
+
+def get_comps_service(request: Request) -> CompsService:
+    return request.app.state.comps_service
+
+
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 DirectoryServiceDep = Annotated[CompanyDirectoryService, Depends(get_directory_service)]
 FinancialsServiceDep = Annotated[CompanyFinancialsService, Depends(get_financials_service)]
 DcfServiceDep = Annotated[CompanyDcfService, Depends(get_dcf_service)]
 ProfileServiceDep = Annotated[CompanyProfileService, Depends(get_profile_service)]
+MarketServiceDep = Annotated[MarketDataService, Depends(get_market_service)]
+CompsServiceDep = Annotated[CompsService, Depends(get_comps_service)]

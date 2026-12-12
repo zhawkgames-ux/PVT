@@ -9,8 +9,8 @@ assistant that cites a source for every claim.
 
 ## Status
 
-**Phases 1 to 3 of 7 are complete:** the application foundation, company financials and the DCF
-valuation model. Phase 4, comparable companies, is next ([roadmap](docs/ROADMAP.md)).
+**Phases 1 to 4 of 7 are complete:** the application foundation, company financials, the DCF
+valuation model and comparable companies. Phase 5, the valuation dashboard, is next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
@@ -28,6 +28,8 @@ What works today:
 - **DCF model**: a discounted cash flow valuation that starts from the company's own figures. Every
   assumption can be changed and says where it comes from. With a projection table, the steps from
   enterprise value to value per share, and a sensitivity table ([method](docs/VALUATION.md)).
+- **Comps**: the company next to peers you choose, with five multiples, their statistics and the value
+  per share they imply. Prices come from Finnhub or are entered by hand ([method](docs/COMPS.md)).
 - **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
   help, and the module roadmap.
 - **Provenance everywhere**: every API response says where its data came from and when. When real
@@ -37,7 +39,7 @@ What works today:
 ## Quick start (macOS)
 
 Requirements: Python 3.12+, Node.js 24.15+ ([nvm](https://github.com/nvm-sh/nvm) reads `.nvmrc`), and
-`make` (included with the Xcode command line tools). No paid services, no API keys.
+`make` (included with the Xcode command line tools). No paid services. An API key is optional.
 
 ```bash
 nvm install
@@ -53,6 +55,14 @@ contact email ([fair-access policy](https://www.sec.gov/os/accessing-edgar-data)
 
 ```text
 SEC_USER_AGENT="Your Name your.email@example.com"
+```
+
+Share prices are optional. The Comps page also accepts prices entered by hand. To load them
+automatically, get a free key at [finnhub.io](https://finnhub.io/register) (personal use only) and add
+it to the same file. The file is git-ignored, so the key stays on your computer:
+
+```text
+FINNHUB_API_KEY=your_key
 ```
 
 Then start the two apps in two terminals:

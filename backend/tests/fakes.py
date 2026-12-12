@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.providers.base import (
@@ -11,7 +11,9 @@ from app.providers.base import (
     CompanyRecord,
     ProviderError,
     ProviderNotFoundError,
+    Quote,
 )
+from app.providers.finnhub import FINNHUB_INFO
 from app.providers.sec_edgar import (
     SEC_COMPANY_FACTS_URL,
     SEC_EDGAR_INFO,
@@ -108,3 +110,47 @@ class FakeProfileProvider:
 
     def read_profile(self, content: bytes) -> CompanyProfile:
         return parse_company_profile(json.loads(content))
+
+
+class FakeMarketDataProvider:
+    """Stands in for Finnhub: one price per ticker, and one list of similar companies."""
+
+    info = FINNHUB_INFO
+    is_configured = True
+
+    def __init__(
+        self,
+        prices: dict[str, float] | None = None,
+        peers: list[str] | None = None,
+        error: ProviderError | None = None,
+    ) -> None:
+        self.prices = prices or {}
+        self.peers = peers or []
+        self.error = error
+        self.as_of = datetime(2026, 1, 14, 21, tzinfo=UTC)
+        self.calls: list[str] = []
+
+    def quote_url(self, company: CompanyRecord) -> str:
+        return f"https://example.test/quote/{company.ticker}"
+
+    def fetch_quote(self, company: CompanyRecord) -> bytes:
+        self.calls.append(company.ticker)
+        if self.error is not None:
+            raise self.error
+        if company.ticker not in self.prices:
+            raise ProviderNotFoundError(f"No price for {company.ticker}.")
+        return json.dumps(self.prices[company.ticker]).encode()
+
+    def read_quote(self, content: bytes) -> Quote:
+        return Quote(json.loads(content), "USD", self.as_of)
+
+    def peers_url(self, company: CompanyRecord) -> str:
+        return f"https://example.test/peers/{company.ticker}"
+
+    def fetch_peers(self, company: CompanyRecord) -> bytes:
+        if self.error is not None:
+            raise self.error
+        return json.dumps(self.peers).encode()
+
+    def read_peers(self, content: bytes) -> list[str]:
+        return json.loads(content)

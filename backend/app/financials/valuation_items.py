@@ -109,6 +109,15 @@ def preferred_stock(values: Values) -> Pick | NoneReported:
     return Pick(parts, formula, (_AT_BOOK_VALUE,))
 
 
+def preferred_in_equity(values: Values) -> float:
+    """Preferred stock inside shareholders' equity. Redeemable stock is reported outside of it."""
+    ordinary = positive(first(values, _PREFERRED_TAGS))
+    redeemable = positive(values.get(_REDEEMABLE_PREFERRED))
+    if ordinary is None or (redeemable and close(ordinary.value, redeemable.value, 0.001)):
+        return 0
+    return ordinary.value
+
+
 def outside_owners(values: Values) -> Pick | NoneReported:
     """Non-controlling interests: the part of subsidiaries that belongs to someone else."""
     tags = (_OUTSIDE_OWNERS, _REDEEMABLE_OUTSIDE_OWNERS)

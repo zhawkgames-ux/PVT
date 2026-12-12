@@ -25,6 +25,11 @@ class CompanyDirectoryStatus(BaseModel):
     last_error: str | None = Field(description="Why refreshing isn't working, if it isn't.")
 
 
+class MarketDataStatus(BaseModel):
+    provider_name: str = Field(examples=["Finnhub"])
+    is_configured: bool = Field(description="False while the API key is missing or malformed.")
+
+
 class SystemStatus(BaseModel):
     status: Literal["ok"] = "ok"
     version: str
@@ -32,3 +37,4 @@ class SystemStatus(BaseModel):
     data_provider: DataProviderName
     sec_user_agent_configured: bool
     company_directory: CompanyDirectoryStatus
+    market_data: MarketDataStatus

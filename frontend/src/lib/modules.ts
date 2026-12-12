@@ -52,7 +52,7 @@ export const COMPANY_MODULES: readonly CompanyModule[] = [
     label: "Comps",
     description: "Trading multiples of peer companies applied to the target.",
     phase: 4,
-    available: false,
+    available: true,
     segment: "comps",
   },
   {
