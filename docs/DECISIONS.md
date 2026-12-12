@@ -132,7 +132,7 @@ points to the old one; old entries are never rewritten.
 ### D20. Alembic postponed (changes the Phase 2 plan)
 - **Why:** Phase 2 only added a table, which SQLAlchemy creates by itself, and everything stored can be
   downloaded again. Migrations matter once users save their own work.
-- **Revisit:** Phase 3, with saved DCF models.
+- **Revisit:** when DCF models can be saved. Phase 3 doesn't store them yet.
 
 ### D21. pandas for ratios, plain Python for the mapping
 - **Why:** ratios are calculations on columns, and pandas carries missing values through them. The
@@ -170,3 +170,21 @@ points to the old one; old entries are never rewritten.
 - **Blank instead of adjusted:** when the tax rate makes no sense, return on invested capital stays
   blank. Assuming a normal rate would mix an estimate into reported history. The DCF model in Phase 3
   will have assumptions of its own, clearly marked as such.
+
+### D25. The DCF runs in the backend after every change
+- **Choice:** the browser sends all assumptions and gets a full result. It calculates nothing itself.
+- **Why:** there's only one implementation of the formulas, and it's the tested one. A second copy in
+  TypeScript would react a little faster but could drift apart from the first.
+- **Cost:** a pause of about a quarter of a second, and no results while the backend is down.
+
+### D26. The same 9% discount rate for every company, clearly marked
+- **Why:** a WACC needs market data: the share price, its volatility (beta) and interest rates. The SEC
+  has none of these. A number per industry would look precise without being so.
+- **Alternative:** leave it blank. Then nobody would see a result before knowing what a WACC is.
+- **Revisit:** Phase 4 brings share prices, which make a WACC builder possible.
+
+### D27. D&A and capital expenditures converge after the projection
+- **Why:** the terminal value is most of the result, and today's gap between the two can't last forever.
+  Details and the numbers behind it are in [VALUATION.md](VALUATION.md).
+- **Alternative:** the textbook shortcut, last year's cash flow plus growth. It undervalues companies
+  that are expanding and overstates the tax benefit of old acquisitions.

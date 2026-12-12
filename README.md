@@ -9,8 +9,8 @@ assistant that cites a source for every claim.
 
 ## Status
 
-**Phases 1 and 2 of 7 are complete:** the application foundation and company financials. Phase 3, the
-DCF valuation model, is next ([roadmap](docs/ROADMAP.md)).
+**Phases 1 to 3 of 7 are complete:** the application foundation, company financials and the DCF
+valuation model. Phase 4, comparable companies, is next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
@@ -25,6 +25,9 @@ What works today:
 - **Charts** of revenue, margins, free cash flow, net income, cash and debt, for years or quarters.
 - **A source for every figure**: select a number to see the tags and amounts it consists of and a
   link to the filing. Doubtful figures carry a warning, and missing ones a reason.
+- **DCF model**: a discounted cash flow valuation that starts from the company's own figures. Every
+  assumption can be changed and says where it comes from. With a projection table, the steps from
+  enterprise value to value per share, and a sensitivity table ([method](docs/VALUATION.md)).
 - **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
   help, and the module roadmap.
 - **Provenance everywhere**: every API response says where its data came from and when. When real

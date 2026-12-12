@@ -7,8 +7,11 @@
  */
 
 import type {
+  CompanyDcfResponse,
   CompanyResponse,
   CompanySearchResponse,
+  DcfInputs,
+  DcfResult,
   FinancialsResponse,
   Frequency,
   ProfileResponse,
@@ -56,10 +59,19 @@ async function readErrorMessage(response: Response): Promise<string> {
     : `The request failed (HTTP ${response.status}).`;
 }
 
-async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, { headers: { Accept: "application/json" }, signal });
+}
+
+function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const headers = { Accept: "application/json", "Content-Type": "application/json" };
+  return request<T>(path, { method: "POST", headers, body: JSON.stringify(body), signal });
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(resolveUrl(path), { headers: { Accept: "application/json" }, signal });
+    response = await fetch(resolveUrl(path), init);
   } catch (error) {
     if (isAbortError(error)) throw error;
     throw new ApiError(API_UNREACHABLE_MESSAGE, null);
@@ -105,6 +117,16 @@ export function getFinancials(
   const params = new URLSearchParams({ frequency });
   if (periods !== undefined) params.set("periods", String(periods));
   return getForTicker<FinancialsResponse>(ticker, `/financials?${params}`);
+}
+
+/** Starting assumptions for a DCF, and the valuation they lead to. */
+export function getCompanyDcf(ticker: string): Promise<CompanyDcfResponse | null> {
+  return getForTicker<CompanyDcfResponse>(ticker, "/dcf");
+}
+
+/** The model itself runs in the backend, so that there is only one, tested, implementation. */
+export function calculateDcf(inputs: DcfInputs, signal?: AbortSignal): Promise<DcfResult> {
+  return apiPost<DcfResult>("/api/valuation/dcf", inputs, signal);
 }
 
 export function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {

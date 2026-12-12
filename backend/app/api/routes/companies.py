@@ -1,4 +1,4 @@
-"""Company endpoints: search, lookup by ticker, profile, and financials."""
+"""Company endpoints: search, lookup, profile, financials, and starting point for a DCF."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from app.api.deps import DirectoryServiceDep, FinancialsServiceDep, ProfileServiceDep
+from app.api.deps import DcfServiceDep, DirectoryServiceDep, FinancialsServiceDep, ProfileServiceDep
 from app.providers.base import ProviderDataError, ProviderError
 from app.schemas.common import DataSource
 from app.schemas.company import (
@@ -17,6 +17,7 @@ from app.schemas.company import (
     ProfileResponse,
 )
 from app.schemas.financials import FinancialsResponse
+from app.schemas.valuation import CompanyDcfResponse
 from app.services.company_financials import Frequency
 from app.services.provenance import SourceReport
 
@@ -99,6 +100,21 @@ def get_financials(
     if financials is None:
         raise _unknown_ticker(ticker, directory_report)
     return FinancialsResponse.from_financials(financials)
+
+
+@router.get(
+    "/{ticker}/dcf",
+    summary="Starting assumptions for a DCF, derived from the company's reports",
+    responses=SOURCE_PROBLEMS,
+)
+def get_dcf(service: DcfServiceDep, ticker: Ticker) -> CompanyDcfResponse:
+    try:
+        result, directory_report = service.get(ticker)
+    except ProviderError as exc:
+        raise _source_problem(exc) from exc
+    if result is None:
+        raise _unknown_ticker(ticker, directory_report)
+    return CompanyDcfResponse.from_dcf(result)
 
 
 def _source_problem(error: ProviderError) -> HTTPException:

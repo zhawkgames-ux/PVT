@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.config import Settings
+from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
@@ -28,6 +29,10 @@ def get_financials_service(request: Request) -> CompanyFinancialsService:
     return request.app.state.financials_service
 
 
+def get_dcf_service(request: Request) -> CompanyDcfService:
+    return request.app.state.dcf_service
+
+
 def get_profile_service(request: Request) -> CompanyProfileService:
     return request.app.state.profile_service
 
@@ -35,4 +40,5 @@ def get_profile_service(request: Request) -> CompanyProfileService:
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 DirectoryServiceDep = Annotated[CompanyDirectoryService, Depends(get_directory_service)]
 FinancialsServiceDep = Annotated[CompanyFinancialsService, Depends(get_financials_service)]
+DcfServiceDep = Annotated[CompanyDcfService, Depends(get_dcf_service)]
 ProfileServiceDep = Annotated[CompanyProfileService, Depends(get_profile_service)]

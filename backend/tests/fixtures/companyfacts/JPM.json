@@ -75,6 +75,14 @@
      ]
     }
    },
+   "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount": {
+    "units": {
+     "USD": [
+      {"end": "2024-12-31", "val": 3737000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 4873000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13"}
+     ]
+    }
+   },
    "FiniteLivedIntangibleAssetsNet": {
     "units": {
      "USD": [
@@ -265,6 +273,15 @@
       {"end": "2023-12-31", "val": 327878000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2023Q4I"},
       {"end": "2024-12-31", "val": 344758000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2024Q4I"},
       {"end": "2025-12-31", "val": 362438000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13"}
+     ]
+    }
+   },
+   "WeightedAverageNumberOfDilutedSharesOutstanding": {
+    "units": {
+     "shares": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 2943100000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 2879000000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 2781500000, "accn": "0001628280-26-008131", "fy": 2025, "fp": "FY", "form": "10-K", "filed": "2026-02-13", "frame": "CY2025"}
      ]
     }
    },

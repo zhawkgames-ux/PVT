@@ -44,7 +44,7 @@ export const COMPANY_MODULES: readonly CompanyModule[] = [
     label: "DCF",
     description: "Editable discounted cash flow model with a sensitivity table.",
     phase: 3,
-    available: false,
+    available: true,
     segment: "dcf",
   },
   {

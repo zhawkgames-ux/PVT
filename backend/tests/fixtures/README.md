@@ -8,7 +8,7 @@ Values were never edited, only removed.
 | `companyfacts/<ticker>.json` | `https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | 2026-12-11 |
 | `sec_company_tickers_exchange_sample.json` | `https://www.sec.gov/files/company_tickers_exchange.json` | 2026-12-11 |
 
-**Company facts.** Each file keeps the tags this app reads (`RULE_TAGS` and `PERIOD_TAGS`), from a
+**Company facts.** Each file keeps the tags this app reads (`RULE_TAGS`, `PERIOD_TAGS` and `VALUATION_TAGS`), from a
 few reports only:
 
 | File | Why this company | Reports kept |

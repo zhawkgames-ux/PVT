@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 2 (company financials) complete. This document describes the target system and marks
+> **Status:** Phase 3 (DCF model) complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture
@@ -29,7 +29,7 @@ The terminal is two applications that talk to each other over HTTP:
 │              output, HTTP status codes       │
 │  services/   caching, freshness, fallbacks   │
 │  financials/ SEC tags → standard metrics     │
-│  finance/    valuation models (P3+)          │
+│  finance/    valuation models                │
 │  providers/  one adapter per data source     │
 │  db/         SQLAlchemy models + sessions    │
 └──────────┬──────────────────────┬────────────┘
@@ -37,7 +37,7 @@ The terminal is two applications that talk to each other over HTTP:
 ┌──────────▼──────────┐  ┌────────▼─────────────────────────────┐
 │ SQLite (→ Postgres) │  │ External data                        │
 │ cached source data, │  │ SEC company ticker directory  P1 ✓   │
-│ saved models (P3+)  │  │ SEC Company Facts             P2 ✓   │
+│ saved models (later)│  │ SEC Company Facts             P2 ✓   │
 └─────────────────────┘  │ SEC company profiles          P2 ✓   │
                          │ Market-price provider            P4  │
                          │ SEC filing documents (for AI)    P6  │
@@ -53,7 +53,7 @@ The terminal is two applications that talk to each other over HTTP:
 | `services/` | Orchestration: caching, freshness, choosing a data source | Parse external file formats |
 | `providers/` | Talking to one external source and translating its format | Know about HTTP routes or the UI |
 | `financials/` | Mapping, periods, checks and ratios, as pure functions | Do I/O (network, database) |
-| `finance/` (P3+) | Deterministic math on plain inputs | Do I/O (network, database) |
+| `finance/` | Deterministic math on plain inputs | Do I/O (network, database) |
 | `db/` | Persistence | Be imported by `finance/` |
 
 Keeping the math in `finance/`, with no network or database access, is what makes it testable:
@@ -86,6 +86,17 @@ calculation.
 4. `app/financials` does the rest in memory: read the facts, work out the periods, apply the
    mapping rules, run the checks, calculate the ratios ([DATA_MAPPING.md](DATA_MAPPING.md)).
 5. The response has every figure with its parts, notes and filings. The page formats and shows it.
+
+### What happens when you change a DCF assumption
+
+1. Opening the page requests `GET /api/companies/AAPL/dcf`. `CompanyDcfService` reads the same cached
+   SEC file as the Financials page, and `derive_starting_point` turns it into starting assumptions, each
+   with its explanation. The response already contains the first valuation.
+2. When you change a number, the browser waits 250 ms and sends all assumptions to
+   `POST /api/valuation/dcf`. If you keep typing, the earlier request is cancelled.
+3. The backend calculates the valuation and the sensitivity table from the request alone. It stores
+   nothing. Impossible assumptions, such as terminal growth above the WACC, get a 422 with a sentence
+   that the page shows as is.
 
 ### Sector and industry
 
@@ -167,6 +178,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   ├── ARCHITECTURE.md          ✓ this file
 │   ├── ROADMAP.md               ✓ milestone plan + checklists
 │   ├── DATA_MAPPING.md          ✓ from SEC tags to standard metrics, accuracy, known limits
+│   ├── VALUATION.md             ✓ the DCF model: formulas, starting assumptions, limits
 │   └── DECISIONS.md             ✓ why we chose what we chose
 ├── backend/
 │   ├── pyproject.toml           ✓ tool config (pytest, ruff)
@@ -180,13 +192,13 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   ├── cli.py               ✓ maintenance commands (refresh the cache)
 │   │   ├── api/
 │   │   │   ├── deps.py          ✓ FastAPI dependencies
-│   │   │   └── routes/          ✓ health.py, companies.py · P3 valuation.py
+│   │   │   └── routes/          ✓ health.py, companies.py, valuation.py
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
-│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, document_cache.py
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, document_cache.py
 │   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py · P4 market data
 │   │   ├── db/                  ✓ models.py, session.py
-│   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios
-│   │   └── finance/             P3 dcf.py, sensitivity.py · P4 comps.py (pure functions)
+│   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios, valuation_items
+│   │   └── finance/             ✓ dcf.py, starting_point.py · P4 comps.py (pure functions)
 │   └── tests/
 │       ├── fixtures/            ✓ small recorded samples of real source payloads
 │       └── test_*.py            ✓
@@ -200,7 +212,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── not-found.tsx    ✓ 404 page
         │   ├── error.tsx        ✓ last-resort error page (expected errors are shown in place)
         │   └── companies/[ticker]/
-        │       ├── page.tsx     ✓ overview · ✓ financials/ · P3 dcf/ · P4 comps/ · P5 valuation/ · P6 research/
+        │       ├── page.tsx     ✓ overview · ✓ financials/ · ✓ dcf/ · P4 comps/ · P5 valuation/ · P6 research/
         │       └── not-found.tsx ✓ unknown ticker
         ├── components/
         │   ├── layout/          ✓ AppShell, TopBar, Sidebar (drawer on mobile), StatusBar, DataModeBadge
@@ -208,6 +220,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── search/          ✓ CompanySearch (ARIA combobox, `/` and ⌘K)
         │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
         │   ├── financials/      ✓ charts, table, details of the selected figure, notes
+        │   ├── dcf/             ✓ projection, assumptions, steps to the value per share, sensitivity
         │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, sector and industry, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
         ├── hooks/               ✓ useNow (clock outside render), useRecentCompanies (localStorage), useIsClient
@@ -215,6 +228,7 @@ These rules apply to every phase. Code review should reject changes that break t
             ├── api/             ✓ typed API client + response types
             ├── charts.ts        ✓ what the Financials charts show, including gaps and warnings
             ├── data-mode.ts     ✓ live / stale / mock / offline, derived from /api/status
+            ├── dcf.ts           ✓ the DCF form: entries, missing values, and the request to the backend
             ├── format.ts        ✓ number and date formatting
             ├── modules.ts       ✓ navigation config: modules and their phases
             └── recent-companies.ts ✓ recently-viewed list logic

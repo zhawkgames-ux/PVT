@@ -65,14 +65,14 @@ Later, if needed: IFRS tags for foreign companies; Alembic migrations once a tab
 
 ---
 
-## Phase 3: DCF valuation model ← *next*
+## Phase 3: DCF valuation model (complete, 2026-12-12)
 
-**Goal:** an editable, transparent unlevered DCF.
+**Goal:** an editable, transparent unlevered DCF. Method and limits: [VALUATION.md](VALUATION.md).
 
 - `backend/app/finance/dcf.py`: pure functions on validated, typed inputs, with no I/O.
 - Editable inputs:
-  - projection years and per-year revenue growth
-  - EBIT margin and tax rate
+  - 5 or 10 projection years, with growth and EBIT margin per year
+  - tax rate
   - D&A and capex as % of revenue
   - ΔNWC as % of Δrevenue
   - WACC and terminal growth
@@ -89,12 +89,12 @@ Later, if needed: IFRS tags for foreign companies; Alembic migrations once a tab
 - API: `POST /api/valuation/dcf` (stateless). UI: assumptions panel, projection table, EV → equity bridge, sensitivity grid.
 
 Tests: a textbook example reproduced to the cent; invariants (higher WACC ⇒ lower value; higher g ⇒ higher
-value); mid-year vs. end-of-year discounting; error cases. *Later option:* a WACC builder
+value); mid-year vs. end-of-year discounting; error cases. *Later options:* saving models (edits last until the page is reloaded), and a WACC builder
 (CAPM cost of equity, after-tax cost of debt, target weights).
 
 ---
 
-## Phase 4: Comparable company analysis
+## Phase 4: Comparable company analysis ← *next*
 
 - **Market prices.** Add a `MarketDataProvider`. The SEC has no prices, so this needs a separate
   source: a free-tier API with a key in `.env`, plus manual price entry labelled "user input". The

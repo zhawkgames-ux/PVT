@@ -88,6 +88,14 @@ export function formatExactAmount(
   });
 }
 
+/** 164.2276, "USD" -> "$164.23", for values per share. */
+export function formatPrice(value: number | null | undefined, currency: string | null): string {
+  if (!isPresent(value)) return MISSING;
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  if (currency === null) return value.toLocaleString("en-US", digits);
+  return value.toLocaleString("en-US", { style: "currency", currency, ...digits });
+}
+
 /** 416161000000, "USD" -> "$416.2B", for charts, where space is short. */
 export function formatCompactAmount(
   value: number | null | undefined,

@@ -154,6 +154,111 @@ export interface FinancialsResponse {
   source: DataSource;
 }
 
+/** Inputs of the DCF model. Rates are fractions, amounts are full units. Null means unknown. */
+export interface DcfInputs {
+  base_revenue: number;
+  revenue_growth: number[]; // one per projected year
+  ebit_margin: number[]; // one per projected year
+  tax_rate: number;
+  depreciation_rate: number;
+  capex_rate: number;
+  working_capital_rate: number;
+  wacc: number;
+  terminal_growth: number;
+  terminal_depreciation_share: number;
+  mid_year: boolean;
+  cash: number | null;
+  investments: number | null;
+  debt: number | null;
+  preferred_stock: number | null;
+  outside_owners: number | null;
+  diluted_shares: number | null;
+}
+
+/** One projected year. Capital expenditures and tax are positive numbers. */
+export interface ProjectedCashFlow {
+  growth: number;
+  margin: number;
+  revenue: number;
+  ebit: number;
+  tax: number;
+  depreciation: number;
+  capex: number;
+  working_capital_increase: number;
+  free_cash_flow: number;
+}
+
+export interface ProjectedYear extends ProjectedCashFlow {
+  discount_factor: number;
+  present_value: number;
+}
+
+export interface Sensitivity {
+  waccs: number[];
+  terminal_growths: number[];
+  values: Array<Array<number | null>>; // [wacc][growth]; null where growth isn't below the WACC
+  measure: "value_per_share" | "enterprise_value";
+}
+
+export interface DcfResult {
+  years: ProjectedYear[];
+  terminal_year: ProjectedCashFlow;
+  terminal_value: number;
+  terminal_discount_factor: number;
+  present_value_of_years: number;
+  present_value_of_terminal: number;
+  terminal_share: number | null;
+  terminal_ebitda_multiple: number | null;
+  enterprise_value: number;
+  equity_value: number | null; // null while an item between the two values is unknown
+  value_per_share: number | null;
+  sensitivity: Sensitivity;
+  notes: Note[];
+}
+
+export interface StartingValue {
+  value: number | null; // null when the user has to enter it
+  kind: "reported" | "history" | "general" | "missing"; // "general" isn't specific to the company
+  explanation: string;
+  notes: Note[];
+  filings: string[]; // keys of CompanyDcfResponse.filings
+}
+
+/** Twelve reported months. */
+export interface PastYear {
+  label: string;
+  end: string;
+  revenue: number | null;
+  growth: number | null;
+  ebit: number | null;
+  margin: number | null;
+  depreciation: number | null;
+  capex: number | null;
+}
+
+/** The names of the starting values: those of the inputs, with one entry per yearly row. */
+export type DcfValueName = Exclude<keyof DcfInputs, "mid_year">;
+
+export interface DcfStart {
+  valuation_date: string;
+  history: PastYear[];
+  default_horizon: number;
+  revenue_growth: Record<string, number[]>; // by number of projected years
+  values: Record<DcfValueName, StartingValue>;
+}
+
+export interface CompanyDcfResponse {
+  company: CompanyDetail;
+  status: "available" | "no_data" | "not_suitable";
+  message: string | null; // why there is no model
+  currency: string | null;
+  start: DcfStart | null;
+  result: DcfResult | null; // with the starting values; null while one is missing
+  filings: Record<string, Filing>;
+  notes: Note[];
+  source: DataSource;
+}
+
 export interface ExchangeCount {
   exchange: string;
   tickers: number;

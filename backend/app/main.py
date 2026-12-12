@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app import __version__
-from app.api.routes import companies, health
+from app.api.routes import companies, health, valuation
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.providers.base import CompanyDirectoryProvider, ProviderNotConfiguredError
@@ -33,6 +33,7 @@ from app.providers.sec_edgar import (
     SecFundamentalsProvider,
     SecProfileProvider,
 )
+from app.services.company_dcf import CompanyDcfService
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
 from app.services.company_profile import CompanyProfileService
@@ -137,9 +138,11 @@ def create_app(
     app.state.settings = settings
     app.state.directory_service = directory
     app.state.financials_service = services.financials
+    app.state.dcf_service = CompanyDcfService(services.financials)
     app.state.profile_service = services.profiles
     app.include_router(health.router)
     app.include_router(companies.router)
+    app.include_router(valuation.router)
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:

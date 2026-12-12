@@ -59,6 +59,24 @@ class CompanyFinancials:
     total_periods: int = 0  # how many there are in all, when only the latest are returned
 
 
+@dataclass(frozen=True, slots=True)
+class CompanyDocuments:
+    """A company's reported facts, not yet read. ``documents`` pairs filer ids with JSON."""
+
+    company: CompanyRecord
+    documents: list[tuple[str, bytes]]
+    source: SourceReport
+
+    def read(self, more_tags: frozenset[str] = frozenset()) -> CompanyFacts:
+        try:
+            parsed: list[tuple[str, dict[str, Any]]] = [
+                (filer_id, json.loads(content)) for filer_id, content in self.documents
+            ]
+            return read_company_facts(parsed, RULE_TAGS | PERIOD_TAGS | more_tags)
+        except (ValueError, FactsFormatError) as exc:
+            raise ProviderDataError(f"The financial data can't be read: {exc}") from exc
+
+
 class CompanyFinancialsService:
     def __init__(
         self,
@@ -83,6 +101,13 @@ class CompanyFinancialsService:
         The second value describes the directory that was searched. Raises a ProviderError when
         the company exists but its data can't be obtained.
         """
+        found, directory_report = self.documents(ticker)
+        if found is None:
+            return None, directory_report
+        return self._build(found, frequency, limit), directory_report
+
+    def documents(self, ticker: str) -> tuple[CompanyDocuments | None, SourceReport]:
+        """The company's reported facts as the source delivers them. Raises like ``get``."""
         record, directory_report = self._directory.get_company(ticker)
         if record is None:
             return None, directory_report
@@ -94,7 +119,7 @@ class CompanyFinancialsService:
             source = directory_report
         else:
             documents, source = self._live_documents(record)
-        return self._build(record, frequency, limit, documents, source), directory_report
+        return CompanyDocuments(record, documents, source), directory_report
 
     # ------------------------------------------------------------------- internals
 
@@ -132,26 +157,18 @@ class CompanyFinancialsService:
         )
 
     def _build(
-        self,
-        record: CompanyRecord,
-        frequency: Frequency,
-        limit: int,
-        documents: list[tuple[str, bytes]],
-        source: SourceReport,
+        self, found: CompanyDocuments, frequency: Frequency, limit: int
     ) -> CompanyFinancials:
+        record, source = found.company, found.source
         empty = CompanyFinancials(record, frequency, FinancialsStatus.NO_DATA, None, source)
-        if not documents:
-            message = (
-                f"{source.provider.name} has no financial data for this company. That is normal "
-                "for funds and for companies that were listed very recently."
-            )
-            return replace(empty, message=message)
-        company = _read(documents)
+        if not found.documents:
+            return replace(empty, message=no_data_message(source))
+        company = found.read()
         history = build_history(company)
         is_annual = frequency == "annual"
         statements = annual_statements(history) if is_annual else quarterly_statements(history)
         if not statements.periods:
-            status, message = _why_empty(company, frequency, has_years=bool(history.years))
+            status, message = why_empty(company, frequency, has_years=bool(history.years))
             return replace(empty, status=status, message=message)
 
         checked = check_statements(statements, history)
@@ -173,17 +190,14 @@ class CompanyFinancialsService:
         )
 
 
-def _read(documents: list[tuple[str, bytes]]) -> CompanyFacts:
-    try:
-        parsed: list[tuple[str, dict[str, Any]]] = [
-            (filer_id, json.loads(content)) for filer_id, content in documents
-        ]
-        return read_company_facts(parsed, RULE_TAGS | PERIOD_TAGS)
-    except (ValueError, FactsFormatError) as exc:
-        raise ProviderDataError(f"The financial data can't be read: {exc}") from exc
+def no_data_message(source: SourceReport) -> str:
+    return (
+        f"{source.provider.name} has no financial data for this company. That is normal for "
+        "funds and for companies that were listed very recently."
+    )
 
 
-def _why_empty(
+def why_empty(
     company: CompanyFacts, frequency: Frequency, *, has_years: bool
 ) -> tuple[FinancialsStatus, str]:
     if frequency == "quarterly" and has_years:
