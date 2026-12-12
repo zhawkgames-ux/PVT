@@ -25,18 +25,24 @@ from app.api.routes import companies, health
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.providers.base import CompanyDirectoryProvider, ProviderNotConfiguredError
-from app.providers.mock import MockCompanyDirectoryProvider
+from app.providers.mock import MockCompanyDirectoryProvider, MockCompanyProfileProvider
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import (
     SecCompanyDirectoryProvider,
     SecEdgarClient,
     SecFundamentalsProvider,
+    SecProfileProvider,
 )
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
+from app.services.company_profile import CompanyProfileService
 from app.services.document_cache import DocumentCache
 
 logger = logging.getLogger(__name__)
+
+# A company's industry hardly ever changes, and a stored profile takes about 1 KB.
+PROFILE_MAX_AGE = timedelta(days=7)
+PROFILE_CACHE_SIZE = 10_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +51,7 @@ class Services:
 
     directory: CompanyDirectoryService
     financials: CompanyFinancialsService
+    profiles: CompanyProfileService
 
 
 def build_services(settings: Settings) -> Services:
@@ -83,7 +90,15 @@ def build_services(settings: Settings) -> Services:
             max_documents=settings.financials_cache_max_companies,
         ),
     )
-    return Services(directory, financials)
+    profiles = CompanyProfileService(
+        directory=directory,
+        live_provider=SecProfileProvider(client, disabled_reason=disabled_reason or ""),
+        mock_provider=MockCompanyProfileProvider(),
+        cache=DocumentCache(
+            session_factory, max_age=PROFILE_MAX_AGE, max_documents=PROFILE_CACHE_SIZE
+        ),
+    )
+    return Services(directory, financials, profiles)
 
 
 def create_app(
@@ -122,6 +137,7 @@ def create_app(
     app.state.settings = settings
     app.state.directory_service = directory
     app.state.financials_service = services.financials
+    app.state.profile_service = services.profiles
     app.include_router(health.router)
     app.include_router(companies.router)
 

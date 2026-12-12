@@ -9,7 +9,9 @@ Rules for mock data (docs/ARCHITECTURE.md, section 4):
 
 from __future__ import annotations
 
-from app.providers.base import CompanyRecord, ProviderInfo
+import json
+
+from app.providers.base import CompanyProfile, CompanyRecord, ProviderInfo
 
 MOCK_INFO = ProviderInfo(id="mock", name="Mock data (fictional)", is_mock=True)
 
@@ -36,3 +38,29 @@ class MockCompanyDirectoryProvider:
 
     def fetch_companies(self) -> list[CompanyRecord]:
         return list(_MOCK_COMPANIES)
+
+
+_MOCK_PROFILES = {  # ticker -> sector, industry
+    "DEMO1": ("Technology", "Demo Software"),
+    "DEMO2": ("Manufacturing", "Demo Consumer Products"),
+    "DEMO3": ("Manufacturing", "Demo Industrial Machinery"),
+    "DEMO4": ("Finance", "Demo Regional Banks"),
+    "DEMO5": ("Energy & Transportation", "Demo Oil & Gas"),
+    "DEMO6": ("Life Sciences", "Demo Biotechnology"),
+}
+
+
+class MockCompanyProfileProvider:
+    """CompanyProfileProvider for the fictional companies."""
+
+    info = MOCK_INFO
+
+    def profile_url(self, company: CompanyRecord) -> None:
+        return None
+
+    def fetch_profile(self, company: CompanyRecord) -> bytes:
+        return json.dumps(_MOCK_PROFILES[company.ticker]).encode()
+
+    def read_profile(self, content: bytes) -> CompanyProfile:
+        sector, industry = json.loads(content)
+        return CompanyProfile(sector=sector, industry=industry, sic_code=None)

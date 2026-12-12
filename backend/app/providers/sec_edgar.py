@@ -6,15 +6,17 @@ Access policy:  https://www.sec.gov/os/accessing-edgar-data
     Requests without one are refused with HTTP 403 (we verified this).
   * At most 10 requests per second. ``SecEdgarClient`` spaces requests to stay below that.
 
-Two datasets are used:
+Three datasets are used:
   * the company ticker directory, one file mapping every ticker to a name, CIK and exchange;
-  * Company Facts, one file per company with every number it tagged in its filings.
+  * Company Facts, one file per company with every number it tagged in its filings;
+  * Submissions, one file per company with its industry code and a list of its filings.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -23,6 +25,7 @@ from typing import Any
 import httpx2
 
 from app.providers.base import (
+    CompanyProfile,
     CompanyRecord,
     ProviderDataError,
     ProviderError,
@@ -37,6 +40,8 @@ logger = logging.getLogger(__name__)
 SEC_TICKER_DIRECTORY_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
 
 SEC_COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+
+SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 
 # A company that reorganizes under a new holding company gets a new SEC filer number (CIK), and
 # its ticker moves there. The SEC doesn't link the two records in its data files, so the history
@@ -235,6 +240,52 @@ class SecFundamentalsProvider:
         if str(payload.get("cik", "")).zfill(10) != filer_id:
             raise ProviderDataError(f"The SEC returned facts for a different company ({url}).")
         return content
+
+
+class SecProfileProvider:
+    """CompanyProfileProvider backed by the SEC's submissions API."""
+
+    info = SEC_EDGAR_INFO
+
+    def __init__(self, client: SecEdgarClient | None, *, disabled_reason: str = "") -> None:
+        self._client = client
+        self._disabled_reason = disabled_reason
+
+    def profile_url(self, company: CompanyRecord) -> str | None:
+        return SEC_SUBMISSIONS_URL.format(cik=company.cik) if company.cik else None
+
+    def fetch_profile(self, company: CompanyRecord) -> bytes:
+        url = self.profile_url(company)
+        if url is None:
+            raise ProviderNotFoundError("This company has no SEC filer number.")
+        if self._client is None:
+            raise ProviderNotConfiguredError(self._disabled_reason or "SEC access is switched off.")
+        payload = self._client.get_json(url)
+        if not isinstance(payload, dict) or "sic" not in payload:
+            raise ProviderDataError(f"Unexpected SEC submissions format: no 'sic' ({url}).")
+        if str(payload.get("cik", "")).zfill(10) != company.cik:
+            raise ProviderDataError(f"The SEC returned a different company's profile ({url}).")
+        # Nearly all of the file is the list of filings: 4.5 MB for a large bank. We don't use it.
+        payload.pop("filings", None)
+        return json.dumps(payload).encode()
+
+    def read_profile(self, content: bytes) -> CompanyProfile:
+        return parse_company_profile(json.loads(content))
+
+
+def parse_company_profile(payload: dict[str, Any]) -> CompanyProfile:
+    """Read the sector and industry from a submissions document.
+
+    The industry is the SIC code the SEC assigned. The sector is the SEC's industry group that
+    reviews the company's filings, "06 Technology" for example. A few foreign companies are
+    reviewed by an office that isn't an industry group and has no number: they get no sector.
+    """
+    group = re.fullmatch(r"\d\d (.+)", _clean_text(payload.get("ownerOrg")))
+    return CompanyProfile(
+        sector=group[1] if group else None,
+        industry=" ".join(_clean_text(payload.get("sicDescription")).split()) or None,
+        sic_code=_clean_text(payload.get("sic")) or None,
+    )
 
 
 _REQUIRED_FIELDS = ("cik", "name", "ticker", "exchange")

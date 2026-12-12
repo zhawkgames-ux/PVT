@@ -8,6 +8,7 @@ market-data API may offer the reverse. Small interfaces let us combine sources w
 Available now
     CompanyDirectoryProvider    who exists: ticker, name, CIK, exchange        (Phase 1)
     FundamentalsProvider        reported financial-statement facts             (Phase 2)
+    CompanyProfileProvider      sector and industry                            (Phase 2)
 
 Added in the phase that needs them, not before
     MarketDataProvider          share prices for market cap and multiples      (Phase 4)
@@ -39,6 +40,15 @@ class CompanyRecord:
     cik: str | None  # SEC Central Index Key, zero-padded to 10 digits; None for mock companies
     exchange: str | None  # e.g. "Nasdaq"; None when the source doesn't say
     source_rank: int  # position in the source's list (0 = first); used only to break ties
+
+
+@dataclass(frozen=True, slots=True)
+class CompanyProfile:
+    """What kind of business a company is. None means that the source doesn't say."""
+
+    sector: str | None  # broad group, e.g. "Technology"
+    industry: str | None  # e.g. "Electronic Computers"
+    sic_code: str | None  # Standard Industrial Classification, e.g. "3571"
 
 
 class ProviderError(Exception):
@@ -98,4 +108,22 @@ class FundamentalsProvider(Protocol):
         Raise ProviderNotFoundError when the source has no financial data for this filer, or
         another ProviderError subclass on failure.
         """
+        ...
+
+
+class CompanyProfileProvider(Protocol):
+    """A source that says which sector and industry a company belongs to."""
+
+    info: ProviderInfo
+
+    def profile_url(self, company: CompanyRecord) -> str | None:
+        """Where the profile can be downloaded, recorded as provenance."""
+        ...
+
+    def fetch_profile(self, company: CompanyRecord) -> bytes:
+        """Download the profile as JSON text. Raise a ProviderError subclass on failure."""
+        ...
+
+    def read_profile(self, content: bytes) -> CompanyProfile:
+        """Interpret what ``fetch_profile`` returned, which may come from the cache."""
         ...

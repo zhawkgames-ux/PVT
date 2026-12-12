@@ -1,15 +1,18 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { CompanyIndustry } from "@/components/company/company-industry";
+import { Field } from "@/components/company/field";
+import { SourceLine } from "@/components/company/source-line";
 import { Panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { CompanyDetail, DataSource } from "@/lib/api/types";
-import { cx } from "@/lib/cx";
-import { formatUtcTimestamp, MISSING } from "@/lib/format";
 import { COMPANY_MODULES, companyHref } from "@/lib/modules";
 
 const FINANCIALS = COMPANY_MODULES.find((module) => module.id === "financials");
 
-/** Overview module: the company's identity and listing, and the way to its figures. */
+/** Overview module: the company's identity, listing and industry, and the way to its figures. */
 export function CompanyOverview({ company, source }: { company: CompanyDetail; source: DataSource }) {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -19,7 +22,7 @@ export function CompanyOverview({ company, source }: { company: CompanyDetail; s
           <Field label="Ticker" value={company.ticker} mono />
           <Field
             label="Exchange"
-            value={company.exchange ?? MISSING}
+            value={company.exchange}
             hint={
               company.exchange
                 ? undefined
@@ -30,30 +33,14 @@ export function CompanyOverview({ company, source }: { company: CompanyDetail; s
           />
           <Field
             label="SEC CIK"
-            value={company.cik ?? MISSING}
+            value={company.cik}
             mono
             hint={
               company.cik ? "Central Index Key, the SEC's company ID" : "Mock companies have no CIK"
             }
           />
         </dl>
-        <p className="mt-4 border-t border-line pt-2 text-[11px] text-ink-subtle">
-          Source: {source.provider_name}
-          {source.retrieved_at ? `, retrieved ${formatUtcTimestamp(source.retrieved_at)}` : ""}
-          {source.dataset_url ? (
-            <>
-              {" · "}
-              <a
-                href={source.dataset_url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-accent hover:underline"
-              >
-                dataset
-              </a>
-            </>
-          ) : null}
-        </p>
+        <SourceLine source={source} />
       </Panel>
 
       <Panel title="SEC filings">
@@ -78,6 +65,12 @@ export function CompanyOverview({ company, source }: { company: CompanyDetail; s
         )}
       </Panel>
 
+      <div className="lg:col-span-3">
+        <Suspense fallback={<Skeleton className="h-36" />}>
+          <CompanyIndustry ticker={company.ticker} />
+        </Suspense>
+      </div>
+
       <Panel title="Financials" className="lg:col-span-3">
         <p className="text-[13px] text-ink-muted">
           {source.is_mock
@@ -92,28 +85,6 @@ export function CompanyOverview({ company, source }: { company: CompanyDetail; s
           <ArrowRight aria-hidden className="size-3.5" />
         </Link>
       </Panel>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  value,
-  hint,
-  mono = false,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  mono?: boolean;
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] text-ink-subtle">{label}</dt>
-      <dd className={cx("mt-0.5 truncate text-[13px] text-ink", mono && "font-mono")} title={value}>
-        {value}
-      </dd>
-      {hint ? <dd className="text-[11px] text-ink-subtle">{hint}</dd> : null}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type {
   CompanySearchResponse,
   FinancialsResponse,
   Frequency,
+  ProfileResponse,
   SystemStatus,
 } from "@/lib/api/types";
 
@@ -89,6 +90,11 @@ async function getForTicker<T>(ticker: string, path = ""): Promise<T | null> {
 
 export function getCompany(ticker: string): Promise<CompanyResponse | null> {
   return getForTicker<CompanyResponse>(ticker);
+}
+
+/** Sector and industry. */
+export function getProfile(ticker: string): Promise<ProfileResponse | null> {
+  return getForTicker<ProfileResponse>(ticker, "/profile");
 }
 
 /** The latest periods; `periods` is how many (the API's default is 10 years or 12 quarters). */

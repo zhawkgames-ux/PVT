@@ -10,16 +10,16 @@ assistant that cites a source for every claim.
 ## Status
 
 **Phase 1 of 7, the application foundation, is complete. Phase 2, company financials, is in
-progress:** the SEC data integration, the Financials page and its charts work. Sector data and more
-ratios are next ([roadmap](docs/ROADMAP.md)).
+progress:** the SEC data integration, the Financials page with charts, and sector and
+industry work. More ratios are next ([roadmap](docs/ROADMAP.md)).
 
 What works today:
 
 - **Company search** by ticker or name over the SEC's directory of about 10,000 tickers (Nasdaq,
   NYSE, OTC and others). Press `/` or `⌘K` anywhere. Type names the way you'd say them: `BRK.B` finds
   `BRK-B`, and `mcdonald's` finds MCDONALDS CORP.
-- **Company page**: ticker, name, exchange, SEC CIK and a link to the company's EDGAR filings,
-  with tabs for the modules that later phases add.
+- **Company page**: ticker, name, exchange, sector, industry, SEC CIK and a link to the company's
+  EDGAR filings, with tabs for the modules that later phases add.
 - **Financials page**: revenue, operating income, net income, depreciation and amortization,
   operating cash flow, capital expenditures, cash, debt and shares outstanding, by year or quarter,
   plus growth, margins, EBITDA, free cash flow and net debt.

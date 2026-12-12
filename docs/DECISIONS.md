@@ -148,3 +148,14 @@ points to the old one; old entries are never rewritten.
 - **Colors:** blue and magenta, checked for color-blind readers. Green, red and amber keep their meaning.
 - **Cost:** `react-is` is pinned to the React version, because Recharts would otherwise get an old one
   that doesn't recognize React 19 elements. Update the two together.
+
+### D23. Sector means the SEC's industry group, not a GICS sector
+- **Choice:** the industry is the SIC code the SEC assigned. The sector is the SEC's industry group that
+  reviews the company's filings, such as Technology or Finance.
+- **Why:** GICS, which most financial websites use, is licensed. Translating SIC codes into similar
+  sectors ourselves would put our own guesses next to official data.
+- **Cost:** some results surprise. Visa is in Trade & Services, and Netflix's industry is video tape
+  rental. The page says that the groups differ from GICS.
+- **Coverage:** of 400 companies checked, 364 had a sector and 367 an industry. Those without are funds
+  and foreign companies that don't file full reports.
+- **For comparable companies (Phase 4):** the SIC code can suggest candidates, but a person should pick.

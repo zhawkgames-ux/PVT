@@ -18,15 +18,21 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.db.session import create_db_engine, create_session_factory, init_db
-from app.main import Services, create_app
+from app.main import PROFILE_MAX_AGE, Services, create_app
 from app.providers.base import CompanyRecord, ProviderError
-from app.providers.mock import MockCompanyDirectoryProvider
+from app.providers.mock import MockCompanyDirectoryProvider, MockCompanyProfileProvider
 from app.providers.mock_fundamentals import MockFundamentalsProvider
 from app.providers.sec_edgar import parse_ticker_directory
 from app.services.company_directory import CompanyDirectoryService
 from app.services.company_financials import CompanyFinancialsService
+from app.services.company_profile import CompanyProfileService
 from app.services.document_cache import DocumentCache
-from tests.fakes import FakeClock, FakeDirectoryProvider, FakeFundamentalsProvider
+from tests.fakes import (
+    FakeClock,
+    FakeDirectoryProvider,
+    FakeFundamentalsProvider,
+    FakeProfileProvider,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -115,6 +121,8 @@ def make_financials(
 def make_client(
     make_service: Callable[..., CompanyDirectoryService],
     make_financials: Callable[..., CompanyFinancialsService],
+    session_factory: sessionmaker[Session],
+    clock: FakeClock,
 ) -> Callable[..., TestClient]:
     """A TestClient for a fully wired app whose services use the fakes above."""
 
@@ -122,6 +130,7 @@ def make_client(
         *,
         raise_server_exceptions: bool = True,
         fundamentals: FakeFundamentalsProvider | None = None,
+        profiles: FakeProfileProvider | None = None,
         **service_kwargs: Any,
     ) -> TestClient:
         settings = Settings(
@@ -132,9 +141,17 @@ def make_client(
             database_url="sqlite://",
         )
         directory = make_service(**service_kwargs)
+        profile_service = CompanyProfileService(
+            directory=directory,
+            live_provider=profiles or FakeProfileProvider(),
+            mock_provider=MockCompanyProfileProvider(),
+            cache=DocumentCache(
+                session_factory, max_age=PROFILE_MAX_AGE, max_documents=10, clock=clock
+            ),
+        )
         app = create_app(
             settings,
-            services=Services(directory, make_financials(directory, fundamentals)),
+            services=Services(directory, make_financials(directory, fundamentals), profile_service),
             refresh_on_startup=False,
         )
         return TestClient(app, raise_server_exceptions=raise_server_exceptions)

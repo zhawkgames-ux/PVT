@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from app.providers.base import CompanyRecord
+from app.providers.base import CompanyProfile, CompanyRecord
 from app.providers.sec_edgar import edgar_company_url
 from app.schemas.common import DataSource
+from app.services.company_profile import ProfileResult
 from app.services.company_search import MatchType, RankedMatch
 
 
@@ -59,3 +60,36 @@ class CompanyDetail(CompanySummary):
 class CompanyResponse(BaseModel):
     company: CompanyDetail
     source: DataSource
+
+
+class Profile(BaseModel):
+    sector: str | None = Field(
+        examples=["Technology"],
+        description="The SEC's industry group that reviews the company's filings. Not a GICS "
+        "sector. Null when the source has none.",
+    )
+    industry: str | None = Field(
+        examples=["Electronic Computers"], description="Description of the SIC code."
+    )
+    sic_code: str | None = Field(
+        examples=["3571"],
+        description="Standard Industrial Classification code assigned by the SEC.",
+    )
+
+    @classmethod
+    def from_profile(cls, profile: CompanyProfile) -> Profile:
+        return cls(sector=profile.sector, industry=profile.industry, sic_code=profile.sic_code)
+
+
+class ProfileResponse(BaseModel):
+    ticker: str = Field(examples=["AAPL"])
+    profile: Profile
+    source: DataSource
+
+    @classmethod
+    def from_result(cls, result: ProfileResult) -> ProfileResponse:
+        return cls(
+            ticker=result.company.ticker,
+            profile=Profile.from_profile(result.profile),
+            source=DataSource.from_report(result.source),
+        )

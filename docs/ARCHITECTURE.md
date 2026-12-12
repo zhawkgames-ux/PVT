@@ -38,7 +38,8 @@ The terminal is two applications that talk to each other over HTTP:
 │ SQLite (→ Postgres) │  │ External data                        │
 │ cached source data, │  │ SEC company ticker directory  P1 ✓   │
 │ saved models (P3+)  │  │ SEC Company Facts             P2 ✓   │
-└─────────────────────┘  │ Market-price provider            P4  │
+└─────────────────────┘  │ SEC company profiles          P2 ✓   │
+                         │ Market-price provider            P4  │
                          │ SEC filing documents (for AI)    P6  │
                          └──────────────────────────────────────┘
 ```
@@ -86,6 +87,12 @@ calculation.
    mapping rules, run the checks, calculate the ratios ([DATA_MAPPING.md](DATA_MAPPING.md)).
 5. The response has every figure with its parts, notes and filings. The page formats and shows it.
 
+### Sector and industry
+
+The Overview page asks for `GET /api/companies/AAPL/profile` separately, so a problem there never
+blocks the rest of the page. `CompanyProfileService` works like the financials service, with copies
+kept for seven days. The stored copy leaves out the list of filings, which is most of the download.
+
 ## 3. Data provider interface
 
 Sources differ in what they can do. The SEC has filings but no share prices. A market-data API has
@@ -97,6 +104,7 @@ supports:
 | --- | --- | --- |
 | `CompanyDirectoryProvider`: who exists? ticker, name, CIK, exchange | P1 | `SecCompanyDirectoryProvider` ✓, `MockCompanyDirectoryProvider` ✓ |
 | `FundamentalsProvider`: reported statement facts | P2 | `SecFundamentalsProvider` ✓, `MockFundamentalsProvider` ✓ |
+| `CompanyProfileProvider`: sector and industry | P2 | `SecProfileProvider` ✓, `MockCompanyProfileProvider` ✓ |
 | `MarketDataProvider`: prices, for market cap and multiples | P4 | To be chosen in Phase 4 (see ROADMAP) |
 | `FilingDocumentsProvider`: filing text, for the AI assistant | P6 | SEC EDGAR archives (planned) |
 
@@ -174,7 +182,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   │   ├── deps.py          ✓ FastAPI dependencies
 │   │   │   └── routes/          ✓ health.py, companies.py · P3 valuation.py
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
-│   │   ├── services/            ✓ company_directory.py, company_search.py, company_financials.py, document_cache.py
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, document_cache.py
 │   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py · P4 market data
 │   │   ├── db/                  ✓ models.py, session.py
 │   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios
@@ -200,7 +208,7 @@ These rules apply to every phase. Code review should reject changes that break t
         │   ├── search/          ✓ CompanySearch (ARIA combobox, `/` and ⌘K)
         │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
         │   ├── financials/      ✓ charts, table, details of the selected figure, notes
-        │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, skeleton
+        │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, sector and industry, skeleton
         │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
         ├── hooks/               ✓ useNow (clock outside render), useRecentCompanies (localStorage), useIsClient
         └── lib/                 plain TypeScript, unit-tested with Vitest (*.test.ts beside each file)

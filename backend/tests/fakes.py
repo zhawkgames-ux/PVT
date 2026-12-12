@@ -6,11 +6,18 @@ import json
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.providers.base import CompanyRecord, ProviderError, ProviderNotFoundError
+from app.providers.base import (
+    CompanyProfile,
+    CompanyRecord,
+    ProviderError,
+    ProviderNotFoundError,
+)
 from app.providers.sec_edgar import (
     SEC_COMPANY_FACTS_URL,
     SEC_EDGAR_INFO,
+    SEC_SUBMISSIONS_URL,
     SEC_TICKER_DIRECTORY_URL,
+    parse_company_profile,
 )
 
 
@@ -74,3 +81,30 @@ class FakeFundamentalsProvider:
         if filer_id not in self.documents:
             raise ProviderNotFoundError(f"The SEC has nothing for {filer_id}.")
         return json.dumps(self.documents[filer_id]).encode()
+
+
+class FakeProfileProvider:
+    """Stands in for the SEC's submissions API: one document per CIK."""
+
+    info = SEC_EDGAR_INFO
+
+    def __init__(
+        self, documents: dict[str, dict[str, Any]] | None = None, error: Exception | None = None
+    ) -> None:
+        self.documents = documents or {}
+        self.error = error
+        self.calls: list[str] = []
+
+    def profile_url(self, company: CompanyRecord) -> str:
+        return SEC_SUBMISSIONS_URL.format(cik=company.cik)
+
+    def fetch_profile(self, company: CompanyRecord) -> bytes:
+        self.calls.append(company.ticker)
+        if self.error is not None:
+            raise self.error
+        if company.cik not in self.documents:
+            raise ProviderNotFoundError(f"The SEC has nothing for {company.ticker}.")
+        return json.dumps(self.documents[company.cik]).encode()
+
+    def read_profile(self, content: bytes) -> CompanyProfile:
+        return parse_company_profile(json.loads(content))

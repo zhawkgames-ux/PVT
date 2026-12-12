@@ -48,6 +48,19 @@ export interface CompanyResponse {
   source: DataSource;
 }
 
+/** What kind of business a company is. Null means that the source doesn't say. */
+export interface CompanyProfile {
+  sector: string | null; // the SEC's industry group, not a GICS sector
+  industry: string | null; // description of the SIC code
+  sic_code: string | null;
+}
+
+export interface ProfileResponse {
+  ticker: string;
+  profile: CompanyProfile;
+  source: DataSource;
+}
+
 /** "caution" means a figure may be incomplete or not comparable. */
 export interface Note {
   level: "info" | "caution";

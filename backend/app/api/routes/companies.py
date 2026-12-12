@@ -1,4 +1,4 @@
-"""Company endpoints: search, lookup by ticker, and financials."""
+"""Company endpoints: search, lookup by ticker, profile, and financials."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from app.api.deps import DirectoryServiceDep, FinancialsServiceDep
+from app.api.deps import DirectoryServiceDep, FinancialsServiceDep, ProfileServiceDep
 from app.providers.base import ProviderDataError, ProviderError
 from app.schemas.common import DataSource
 from app.schemas.company import (
@@ -14,6 +14,7 @@ from app.schemas.company import (
     CompanyResponse,
     CompanySearchResponse,
     CompanySearchResult,
+    ProfileResponse,
 )
 from app.schemas.financials import FinancialsResponse
 from app.services.company_financials import Frequency
@@ -21,6 +22,12 @@ from app.services.provenance import SourceReport
 
 Ticker = Annotated[str, Path(min_length=1, max_length=20, examples=["AAPL", "BRK.B"])]
 DEFAULT_PERIODS: dict[Frequency, int] = {"annual": 10, "quarterly": 12}
+
+SOURCE_PROBLEMS: dict[int | str, dict[str, str]] = {
+    404: {"description": "No company with this ticker in the active directory"},
+    502: {"description": "The data source answered with something unreadable"},
+    503: {"description": "The data source can't be reached and no copy is stored"},
+}
 
 router = APIRouter(prefix="/api/companies", tags=["companies"])
 
@@ -58,13 +65,22 @@ def get_company(directory: DirectoryServiceDep, ticker: Ticker) -> CompanyRespon
 
 
 @router.get(
+    "/{ticker}/profile", summary="A company's sector and industry", responses=SOURCE_PROBLEMS
+)
+def get_profile(service: ProfileServiceDep, ticker: Ticker) -> ProfileResponse:
+    try:
+        result, directory_report = service.get(ticker)
+    except ProviderError as exc:
+        raise _source_problem(exc) from exc
+    if result is None:
+        raise _unknown_ticker(ticker, directory_report)
+    return ProfileResponse.from_result(result)
+
+
+@router.get(
     "/{ticker}/financials",
     summary="Historical financials, standardized, with the source of every figure",
-    responses={
-        404: {"description": "No company with this ticker in the active directory"},
-        502: {"description": "The data source answered with something unreadable"},
-        503: {"description": "The data source can't be reached and no copy is stored"},
-    },
+    responses=SOURCE_PROBLEMS,
 )
 def get_financials(
     service: FinancialsServiceDep,
@@ -79,11 +95,15 @@ def get_financials(
     try:
         financials, directory_report = service.get(ticker, frequency, limit)
     except ProviderError as exc:
-        status_code = 502 if isinstance(exc, ProviderDataError) else 503
-        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+        raise _source_problem(exc) from exc
     if financials is None:
         raise _unknown_ticker(ticker, directory_report)
     return FinancialsResponse.from_financials(financials)
+
+
+def _source_problem(error: ProviderError) -> HTTPException:
+    status_code = 502 if isinstance(error, ProviderDataError) else 503
+    return HTTPException(status_code=status_code, detail=str(error))
 
 
 def _unknown_ticker(ticker: str, report: SourceReport) -> HTTPException:

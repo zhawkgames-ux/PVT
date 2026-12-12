@@ -46,7 +46,7 @@ Part 1, data integration (complete, 2026-12-12)
 
 Part 2, the rest of the profile (in progress)
 - [x] Charts (Recharts): revenue, margins, free cash flow and net income, cash and debt
-- [ ] Sector and industry from the SEC `submissions` API
+- [x] Sector and industry from the SEC `submissions` API (the SEC's own groups, see D23)
 - [ ] More ratios: return on equity, return on invested capital, leverage
 
 Later, if needed: IFRS tags for foreign companies; Alembic migrations once a table changes (D20).
