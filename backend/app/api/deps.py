@@ -1,0 +1,32 @@
+"""FastAPI dependencies: how routes get the objects they need.
+
+The objects are created once in ``app.main.create_app`` and stored on ``app.state``. Tests can
+build an app with fakes instead, so routes never construct their own dependencies.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import Depends, Request
+
+from app.config import Settings
+from app.services.company_directory import CompanyDirectoryService
+from app.services.company_financials import CompanyFinancialsService
+
+
+def get_app_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def get_directory_service(request: Request) -> CompanyDirectoryService:
+    return request.app.state.directory_service
+
+
+def get_financials_service(request: Request) -> CompanyFinancialsService:
+    return request.app.state.financials_service
+
+
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
+DirectoryServiceDep = Annotated[CompanyDirectoryService, Depends(get_directory_service)]
+FinancialsServiceDep = Annotated[CompanyFinancialsService, Depends(get_financials_service)]

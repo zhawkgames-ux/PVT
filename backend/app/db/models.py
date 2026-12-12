@@ -1,0 +1,60 @@
+"""Database tables (SQLAlchemy ORM models).
+
+Only real data from external sources is cached here. Mock data never is
+(docs/ARCHITECTURE.md, section 4).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import DateTime, Integer, LargeBinary, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    """Parent class of every table."""
+
+
+class CachedCompany(Base):
+    """One row of the SEC company ticker directory: identity data only, no financials."""
+
+    __tablename__ = "companies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(20), unique=True)
+    ticker_key: Mapped[str] = mapped_column(String(20), index=True)  # "BRK-B" -> "BRKB"
+    name: Mapped[str] = mapped_column(String(255))
+    name_key: Mapped[str] = mapped_column(String(255))  # "Coca-Cola Co" -> "coca cola co"
+    cik: Mapped[str] = mapped_column(String(10), index=True)  # zero-padded, "0000320193"
+    exchange: Mapped[str | None] = mapped_column(String(32))
+    source_rank: Mapped[int] = mapped_column(Integer, index=True)  # row order in the source
+
+
+class DatasetSync(Base):
+    """When a cached dataset was last downloaded, from which provider and URL."""
+
+    __tablename__ = "dataset_syncs"
+
+    dataset: Mapped[str] = mapped_column(String(64), primary_key=True)
+    provider_id: Mapped[str] = mapped_column(String(32))
+    source_url: Mapped[str] = mapped_column(String(512))
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # always UTC
+    record_count: Mapped[int] = mapped_column(Integer)
+
+
+class CachedDocument(Base):
+    """A document downloaded from a source, kept exactly as received (compressed).
+
+    Figures are worked out from it on every read, so improving the mapping rules never needs a
+    new download, and any number can be traced back to what the source sent.
+    """
+
+    __tablename__ = "cached_documents"
+
+    provider_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    dataset: Mapped[str] = mapped_column(String(64), primary_key=True)  # "company_facts"
+    document_key: Mapped[str] = mapped_column(String(64), primary_key=True)  # e.g. a CIK
+    url: Mapped[str] = mapped_column(String(512))
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)  # UTC
+    content: Mapped[bytes | None] = mapped_column(LargeBinary)  # None: the source has none

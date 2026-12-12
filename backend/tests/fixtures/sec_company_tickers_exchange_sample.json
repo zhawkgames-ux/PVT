@@ -1,0 +1,31 @@
+{
+  "_comment": "25 rows copied unchanged, in their original order, from https://www.sec.gov/files/company_tickers_exchange.json (retrieved 2026-12-11). Used only by tests.",
+  "fields": ["cik", "name", "ticker", "exchange"],
+  "data": [
+    [320193, "Apple Inc.", "AAPL", "Nasdaq"],
+    [1652044, "Alphabet Inc.", "GOOGL", "Nasdaq"],
+    [789019, "MICROSOFT CORP", "MSFT", "Nasdaq"],
+    [1045810, "NVIDIA CORP", "NVDA", "Nasdaq"],
+    [1018724, "AMAZON COM INC", "AMZN", "Nasdaq"],
+    [1067983, "BERKSHIRE HATHAWAY INC", "BRK-B", "NYSE"],
+    [19617, "JPMORGAN CHASE & CO", "JPM", "NYSE"],
+    [200406, "JOHNSON & JOHNSON", "JNJ", "NYSE"],
+    [21344, "COCA COLA CO", "KO", "NYSE"],
+    [895421, "MORGAN STANLEY", "MS", "NYSE"],
+    [6951, "APPLIED MATERIALS INC /DE", "AMAT", "Nasdaq"],
+    [63908, "MCDONALDS CORP", "MCD", "NYSE"],
+    [732717, "AT&T INC.", "T", "NYSE"],
+    [898173, "O REILLY AUTOMOTIVE INC", "ORLY", "Nasdaq"],
+    [745732, "ROSS STORES, INC.", "ROST", "Nasdaq"],
+    [37996, "FORD MOTOR CO", "F", "NYSE"],
+    [1408198, "MSCI Inc.", "MSCI", "NYSE"],
+    [317540, "Coca-Cola Consolidated, Inc.", "COKE", "Nasdaq"],
+    [794367, "Macy's, Inc.", "M", "NYSE"],
+    [1418121, "Apple Hospitality REIT, Inc.", "APLE", "NYSE"],
+    [1834261, "Core Specialty Insurance Holdings, Inc.", "CORE", null],
+    [2058707, "Attovia Therapeutics, Inc.", "ATTO", "Nasdaq"],
+    [1841610, "BPGC Acquisition Corp.", "ROSS", null],
+    [1652044, "Alphabet Inc.", "GOOG", "Nasdaq"],
+    [1067983, "BERKSHIRE HATHAWAY INC", "BRK-A", "NYSE"]
+  ]
+}

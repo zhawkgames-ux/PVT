@@ -1,0 +1,249 @@
+# Architecture
+
+> **Status:** Phase 2 (company financials), part 1 complete. This document describes the target system and marks
+> what exists today. Update it whenever a phase changes the design.
+
+## 1. The big picture
+
+The terminal is two applications that talk to each other over HTTP:
+
+- **Frontend** (`frontend/`): Next.js, React, TypeScript and Tailwind. It renders the UI,
+  formats numbers for display and collects user input. It **never calculates a financial figure itself**.
+- **Backend** (`backend/`): Python and FastAPI. It fetches and caches source data, normalizes it,
+  and runs every financial calculation in a dedicated, tested module.
+
+```text
+┌──────────────────────────────────────────────┐
+│ Browser: React UI                            │
+│ search · tables · charts · assumption inputs │
+└──────────────────────┬───────────────────────┘
+                       │ same-origin requests to /api/*
+┌──────────────────────▼───────────────────────┐
+│ Next.js server   (frontend/, port 3000)      │
+│ renders pages · proxies /api/* to FastAPI    │
+└──────────────────────┬───────────────────────┘
+                       │ HTTP + JSON
+┌──────────────────────▼───────────────────────┐
+│ FastAPI          (backend/, port 8000)       │
+│  api/        routes: validate input, shape   │
+│              output, HTTP status codes       │
+│  services/   caching, freshness, fallbacks   │
+│  financials/ SEC tags → standard metrics     │
+│  finance/    valuation models (P3+)          │
+│  providers/  one adapter per data source     │
+│  db/         SQLAlchemy models + sessions    │
+└──────────┬──────────────────────┬────────────┘
+           │ SQLAlchemy           │ httpx2
+┌──────────▼──────────┐  ┌────────▼─────────────────────────────┐
+│ SQLite (→ Postgres) │  │ External data                        │
+│ cached source data, │  │ SEC company ticker directory  P1 ✓   │
+│ saved models (P3+)  │  │ SEC Company Facts             P2 ✓   │
+└─────────────────────┘  │ Market-price provider            P4  │
+                         │ SEC filing documents (for AI)    P6  │
+                         └──────────────────────────────────────┘
+```
+
+### Who owns what
+
+| Layer | Owns | Must never |
+| --- | --- | --- |
+| Frontend | Layout, navigation, number formatting, charts, user input | Compute valuation outputs or call the SEC directly |
+| `api/` | Input validation, response schemas, status codes | Contain business logic |
+| `services/` | Orchestration: caching, freshness, choosing a data source | Parse external file formats |
+| `providers/` | Talking to one external source and translating its format | Know about HTTP routes or the UI |
+| `financials/` | Mapping, periods, checks and ratios, as pure functions | Do I/O (network, database) |
+| `finance/` (P3+) | Deterministic math on plain inputs | Do I/O (network, database) |
+| `db/` | Persistence | Be imported by `finance/` |
+
+Keeping the math in `finance/`, with no network or database access, is what makes it testable:
+a function that only takes numbers in and gives numbers back can be checked against a hand
+calculation.
+
+## 2. Walk-through: what happens when you search
+
+1. You type `appl` in the top-bar search. After a 150 ms pause, the browser requests
+   `GET /api/companies/search?q=appl&limit=8` from the **Next.js** server (same origin, so no CORS).
+2. Next.js forwards the request to FastAPI (`frontend/next.config.ts` → `rewrites`).
+3. The route (`app/api/routes/companies.py`) validates `q` (1–64 characters) and `limit` (1–25)
+   and calls `CompanyDirectoryService.search`.
+4. The service checks how old its cached copy of the SEC ticker directory is. If it's missing or
+   older than 24 hours, it re-downloads it. After a failure it waits 5 minutes before retrying.
+5. It runs up to five small SQL queries, one per match type, and ranks the candidates with the pure
+   function `rank_companies` (`app/services/company_search.py`).
+6. The JSON response has the `results`, plus a `source` block that says where the data came from,
+   when it was retrieved, and whether it's stale or mock.
+7. The UI renders the results. If `source.is_mock` is true it shows an amber **MOCK** badge, and if
+   `source.notice` is set it shows that caveat.
+
+### What happens when you open a Financials page
+
+1. The browser requests `GET /api/companies/AAPL/financials?frequency=annual`.
+2. `CompanyFinancialsService` looks up the ticker in the directory to get the company's SEC number.
+3. `DocumentCache` returns the stored Company Facts file if it's younger than 24 hours, and downloads
+   it otherwise. If the SEC can't be reached, the old copy is used and marked stale. Without any
+   copy the request fails with a clear message: mock figures never stand in for a real company.
+4. `app/financials` does the rest in memory: read the facts, work out the periods, apply the
+   mapping rules, run the checks, calculate the ratios ([DATA_MAPPING.md](DATA_MAPPING.md)).
+5. The response has every figure with its parts, notes and filings. The page formats and shows it.
+
+## 3. Data provider interface
+
+Sources differ in what they can do. The SEC has filings but no share prices. A market-data API has
+prices but no XBRL facts. So instead of one big `FinancialDataProvider` class, every capability gets
+its own small interface (a Python `Protocol`), and a provider implements only the ones it really
+supports:
+
+| Capability (Protocol) | Phase | Implementations |
+| --- | --- | --- |
+| `CompanyDirectoryProvider`: who exists? ticker, name, CIK, exchange | P1 | `SecCompanyDirectoryProvider` ✓, `MockCompanyDirectoryProvider` ✓ |
+| `FundamentalsProvider`: reported statement facts | P2 | `SecFundamentalsProvider` ✓, `MockFundamentalsProvider` ✓ |
+| `MarketDataProvider`: prices, for market cap and multiples | P4 | To be chosen in Phase 4 (see ROADMAP) |
+| `FilingDocumentsProvider`: filing text, for the AI assistant | P6 | SEC EDGAR archives (planned) |
+
+```python
+class CompanyDirectoryProvider(Protocol):
+    info: ProviderInfo          # id, display name, is_mock, verification URL
+    source_url: str | None      # exact dataset URL, for provenance
+
+    def fetch_companies(self) -> list[CompanyRecord]: ...
+```
+
+**Adding a provider:** implement the protocol in `app/providers/<name>.py`, wire it in the
+composition root (`app/main.py → build_services`), and add tests that use a recorded
+fixture and `httpx2.MockTransport`. Tests never touch the network.
+
+## 4. Data integrity rules (the accuracy contract)
+
+These rules apply to every phase. Code review should reject changes that break them.
+
+1. **Provenance on every response.** Each data response carries a `source` block:
+   `provider_id`, `provider_name`, `is_mock`, `retrieved_at`, `is_stale`, `notice`,
+   `dataset_url`, `provider_url`. Every reported number also carries its SEC tags, period, form type,
+   filing date and accession number.
+2. **Mock data is fictional and kept apart.** Mock companies have invented names and
+   tickers (`DEMO1`–`DEMO6`). They live only in code (`app/providers/mock.py`), are never written to
+   the database, are never mixed with real data in one response, and are always flagged
+   `is_mock: true` and shown with a MOCK badge.
+3. **Real but old beats fake.** If the SEC is unreachable, the API serves its cached SEC data,
+   flagged `is_stale`, before it falls back to mock data.
+4. **Missing is not zero.** Unavailable values are `null` in JSON, `None` in Python and `NaN` in
+   pandas, with a reason attached. We never call `fillna(0)` on financial facts. A derived metric with
+   a missing input is itself missing.
+5. **Units and currency are explicit.** Values are stored in full units (USD, not USD thousands)
+   with a unit or currency code. Scaling for display (K/M/B) happens only in the frontend formatter.
+   No arithmetic mixes currencies. Non-USD filers are flagged until FX handling is designed.
+6. **Enterprise value and equity value are never confused.** Enterprise value (EV) is the value
+   of operations to *all* capital providers. Equity value = EV − debt − preferred stock −
+   non-controlling interests + cash and non-operating assets. Per-share value always divides
+   **equity** value by **diluted** shares. API fields say which one they are (`enterprise_value`,
+   `equity_value`), never just `value`.
+7. **The DCF is internally consistent.** Unlevered free cash flow (cash available to all capital
+   providers) is discounted at WACC (the return all capital providers require). Levered cash flows
+   are never discounted at WACC. Terminal growth must be below WACC, and this is validated.
+8. **Assumptions are not facts.** Reported figures are read-only. Forecast inputs are
+   editable *assumptions*, labelled as such, and the way their defaults are derived is documented
+   (for example, "3-year average EBIT margin").
+9. **Calculations are deterministic.** The same inputs always produce the same outputs. Valuation
+   math lives in `backend/app/finance/` as pure, unit-tested functions. The AI assistant (Phase 6)
+   may explain results but never produces valuation numbers, and must cite its sources.
+
+## 5. Folder structure
+
+`✓` = exists now; `P2`–`P6` = added in that phase.
+
+```text
+.
+├── README.md                    ✓ quick start + project status
+├── Makefile                     ✓ one-word commands: make setup / dev-backend / test …
+├── docs/
+│   ├── ARCHITECTURE.md          ✓ this file
+│   ├── ROADMAP.md               ✓ milestone plan + checklists
+│   ├── DATA_MAPPING.md          ✓ from SEC tags to standard metrics, accuracy, known limits
+│   └── DECISIONS.md             ✓ why we chose what we chose
+├── backend/
+│   ├── pyproject.toml           ✓ tool config (pytest, ruff)
+│   ├── requirements.txt         ✓ pinned runtime dependencies
+│   ├── requirements-dev.txt     ✓ + test and lint tools
+│   ├── .env.example             ✓ documented settings (copy to .env)
+│   ├── data/                    ✓ SQLite database file (git-ignored)
+│   ├── app/
+│   │   ├── main.py              ✓ app factory + wiring (the "composition root")
+│   │   ├── config.py            ✓ settings from environment variables
+│   │   ├── cli.py               ✓ maintenance commands (refresh the cache)
+│   │   ├── api/
+│   │   │   ├── deps.py          ✓ FastAPI dependencies
+│   │   │   └── routes/          ✓ health.py, companies.py · P3 valuation.py
+│   │   ├── schemas/             ✓ Pydantic models = the API contract
+│   │   ├── services/            ✓ company_directory.py, company_search.py, company_financials.py, document_cache.py
+│   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py · P4 market data
+│   │   ├── db/                  ✓ models.py, session.py
+│   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios
+│   │   └── finance/             P3 dcf.py, sensitivity.py · P4 comps.py (pure functions)
+│   └── tests/
+│       ├── fixtures/            ✓ small recorded samples of real source payloads
+│       └── test_*.py            ✓
+└── frontend/
+    ├── next.config.ts           ✓ /api/* → FastAPI proxy
+    ├── .env.example             ✓
+    └── src/
+        ├── app/                 ✓ routes (Next.js App Router)
+        │   ├── layout.tsx       ✓ fonts, metadata, providers, app shell
+        │   ├── page.tsx         ✓ dashboard
+        │   ├── not-found.tsx    ✓ 404 page
+        │   ├── error.tsx        ✓ last-resort error page (expected errors are shown in place)
+        │   └── companies/[ticker]/
+        │       ├── page.tsx     ✓ overview · ✓ financials/ · P3 dcf/ · P4 comps/ · P5 valuation/ · P6 research/
+        │       └── not-found.tsx ✓ unknown ticker
+        ├── components/
+        │   ├── layout/          ✓ AppShell, TopBar, Sidebar (drawer on mobile), StatusBar, DataModeBadge
+        │   ├── providers/       ✓ SystemStatusProvider: polls /api/status, shared by every indicator
+        │   ├── search/          ✓ CompanySearch (ARIA combobox, `/` and ⌘K)
+        │   ├── dashboard/       ✓ coverage, recently viewed, data sources, modules panels
+        │   ├── financials/      ✓ table, details of the selected figure, notes
+        │   ├── company/         ✓ CompanyFrame (header + module tabs), overview, skeleton
+        │   └── ui/              ✓ Panel, Badge, SourceBadge, Notice, Stat, … (shared building blocks)
+        ├── hooks/               ✓ useNow (clock outside render), useRecentCompanies (localStorage), useIsClient
+        └── lib/                 plain TypeScript, unit-tested with Vitest (*.test.ts beside each file)
+            ├── api/             ✓ typed API client + response types
+            ├── data-mode.ts     ✓ live / stale / mock / offline, derived from /api/status
+            ├── format.ts        ✓ number and date formatting
+            ├── modules.ts       ✓ navigation config: modules and their phases
+            └── recent-companies.ts ✓ recently-viewed list logic
+```
+
+## 6. Configuration
+
+All configuration comes from environment variables. For local development, put them in
+`backend/.env` and `frontend/.env.local`, which are git-ignored. Templates are in the `.env.example` files.
+
+| Variable | Where | Default | Purpose |
+| --- | --- | --- | --- |
+| `SEC_USER_AGENT` | backend | *(empty)* | **Required for live SEC data.** Name + contact email, per the SEC fair-access policy. Requests without one get HTTP 403. |
+| `DATA_PROVIDER` | backend | `sec` | `sec` = real data (mock only as a labelled fallback); `mock` = fictional demo data only |
+| `DIRECTORY_MAX_AGE_HOURS` | backend | `24` | Refresh the cached ticker directory after this many hours |
+| `FINANCIALS_MAX_AGE_HOURS` | backend | `24` | Download a company's financial data again after this many hours |
+| `FINANCIALS_CACHE_MAX_COMPANIES` | backend | `300` | Companies to keep; the oldest downloads are dropped |
+| `DATABASE_URL` | backend | SQLite at `backend/data/terminal.db` | Any SQLAlchemy URL; Postgres later |
+| `API_BASE_URL` | frontend | `http://127.0.0.1:8000` | Where Next.js sends `/api/*` requests |
+
+## 7. Database
+
+- **Now:** one SQLite file. SQLAlchemy 2.0 keeps the code database-neutral, so moving to Postgres
+  means changing `DATABASE_URL` and installing a driver.
+- **Tables (P1):** `companies` holds the cached SEC directory, real data only. `dataset_syncs`
+  records when each cached dataset was refreshed and from where.
+- **Tables (P2):** `cached_documents` holds downloaded Company Facts files, compressed and unchanged.
+- **Planned:** saved DCF models and scenarios (P3/P5); comparable-company sets (P4); Alembic
+  migrations once an existing table changes (D20).
+
+## 8. Testing strategy
+
+| What | How |
+| --- | --- |
+| Providers | Recorded fixtures + `httpx2.MockTransport`; no network in tests |
+| Services | Fake providers, in-memory SQLite, and a fake clock to test staleness |
+| Mapping rules | Small invented reports per rule, and real trimmed SEC files compared with printed statements |
+| API | FastAPI `TestClient` against a fully wired app |
+| Finance engine (P3+) | Hand-calculated textbook examples, invariants (higher WACC ⇒ lower value), error cases |
+| Frontend logic | Vitest for pure functions (formatting, storage) |
+| Frontend build | ESLint, TypeScript strict mode, `next build` |

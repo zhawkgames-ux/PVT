@@ -1,0 +1,15 @@
+# Tool configuration for the backend. Dependencies live in requirements*.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: style errors, F: real bugs (unused names...), I: import order, B: likely bugs,
+# UP: modern syntax, SIM: simplifications, RUF: ruff-specific checks
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]

@@ -1,0 +1,97 @@
+"""Company endpoints: search, lookup by ticker, and financials."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Path, Query
+
+from app.api.deps import DirectoryServiceDep, FinancialsServiceDep
+from app.providers.base import ProviderDataError, ProviderError
+from app.schemas.common import DataSource
+from app.schemas.company import (
+    CompanyDetail,
+    CompanyResponse,
+    CompanySearchResponse,
+    CompanySearchResult,
+)
+from app.schemas.financials import FinancialsResponse
+from app.services.company_financials import Frequency
+from app.services.provenance import SourceReport
+
+Ticker = Annotated[str, Path(min_length=1, max_length=20, examples=["AAPL", "BRK.B"])]
+DEFAULT_PERIODS: dict[Frequency, int] = {"annual": 10, "quarterly": 12}
+
+router = APIRouter(prefix="/api/companies", tags=["companies"])
+
+
+# Declared before "/{ticker}" so that "search" is never mistaken for a ticker.
+@router.get("/search", summary="Search companies by ticker or name")
+def search_companies(
+    directory: DirectoryServiceDep,
+    q: Annotated[
+        str,
+        Query(min_length=1, max_length=64, description="A ticker or company name, or part of one."),
+    ],
+    limit: Annotated[int, Query(ge=1, le=25, description="Maximum number of results.")] = 10,
+) -> CompanySearchResponse:
+    matches, report = directory.search(q, limit)
+    return CompanySearchResponse(
+        query=q,
+        results=[CompanySearchResult.from_match(match) for match in matches],
+        source=DataSource.from_report(report),
+    )
+
+
+@router.get(
+    "/{ticker}",
+    summary="Look up one company by ticker",
+    responses={404: {"description": "No company with this ticker in the active directory"}},
+)
+def get_company(directory: DirectoryServiceDep, ticker: Ticker) -> CompanyResponse:
+    record, report = directory.get_company(ticker)
+    if record is None:
+        raise _unknown_ticker(ticker, report)
+    return CompanyResponse(
+        company=CompanyDetail.from_record(record), source=DataSource.from_report(report)
+    )
+
+
+@router.get(
+    "/{ticker}/financials",
+    summary="Historical financials, standardized, with the source of every figure",
+    responses={
+        404: {"description": "No company with this ticker in the active directory"},
+        502: {"description": "The data source answered with something unreadable"},
+        503: {"description": "The data source can't be reached and no copy is stored"},
+    },
+)
+def get_financials(
+    service: FinancialsServiceDep,
+    ticker: Ticker,
+    frequency: Annotated[Frequency, Query(description="Fiscal years or quarters.")] = "annual",
+    periods: Annotated[
+        int | None,
+        Query(ge=1, le=80, description="How many recent periods. Default: 10 years, 12 quarters."),
+    ] = None,
+) -> FinancialsResponse:
+    limit = periods or DEFAULT_PERIODS[frequency]
+    try:
+        financials, directory_report = service.get(ticker, frequency, limit)
+    except ProviderError as exc:
+        status_code = 502 if isinstance(exc, ProviderDataError) else 503
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+    if financials is None:
+        raise _unknown_ticker(ticker, directory_report)
+    return FinancialsResponse.from_financials(financials)
+
+
+def _unknown_ticker(ticker: str, report: SourceReport) -> HTTPException:
+    where = (
+        "the mock (fictional) company list"
+        if report.provider.is_mock
+        else f"the {report.provider.name} company directory"
+    )
+    return HTTPException(
+        status_code=404, detail=f"No company with ticker '{ticker.upper()}' in {where}."
+    )

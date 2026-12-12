@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["dev-backend"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "source \"$HOME/.nvm/nvm.sh\" && NEXT_TELEMETRY_DISABLED=1 make dev-frontend"],
+      "port": 3000
+    }
+  ]
+}

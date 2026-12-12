@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens: change the look of the whole app here.
+ * Each color becomes Tailwind utilities, e.g. --color-ink-muted -> text-ink-muted, border-ink-muted.
+ * Semantic rule: green/red are reserved for positive/negative values and health states;
+ * amber ("caution") marks data to be careful with (mock, stale or doubtful) and must never be
+ * used decoratively.
+ */
+@theme {
+  --color-canvas: #0b0e13; /* app background */
+  --color-panel: #11151c; /* panels, top bar, sidebar */
+  --color-panel-raised: #171c25; /* inputs, dropdowns, hover */
+  --color-line: #222935; /* borders and dividers */
+  --color-line-strong: #333c4b;
+  --color-ink: #e5e9f0; /* primary text */
+  --color-ink-muted: #9aa4b2; /* secondary text */
+  --color-ink-subtle: #6b7484; /* labels and hints */
+  --color-accent: #4d9fff; /* links, focus, tickers */
+  --color-up: #2fbf71; /* positive values, healthy status */
+  --color-down: #f25f5c; /* negative values, errors */
+  --color-caution: #f0b43c; /* mock, stale or doubtful data */
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

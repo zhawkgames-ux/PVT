@@ -1,0 +1,34 @@
+"""API models for the system status endpoint."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.config import DataProviderName
+from app.schemas.common import DataSource
+
+
+class ExchangeCount(BaseModel):
+    exchange: str = Field(examples=["Nasdaq"])
+    tickers: int
+
+
+class CompanyDirectoryStatus(BaseModel):
+    source: DataSource
+    ticker_count: int = Field(description="Tickers in the active directory.")
+    company_count: int = Field(description="Distinct companies; some have several share classes.")
+    exchanges: list[ExchangeCount]
+    auto_refresh_enabled: bool = Field(description="False when SEC access isn't configured.")
+    max_age_hours: float
+    last_error: str | None = Field(description="Why refreshing isn't working, if it isn't.")
+
+
+class SystemStatus(BaseModel):
+    status: Literal["ok"] = "ok"
+    version: str
+    environment: str
+    data_provider: DataProviderName
+    sec_user_agent_configured: bool
+    company_directory: CompanyDirectoryStatus

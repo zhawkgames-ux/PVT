@@ -1,0 +1,112 @@
+# Valuation Terminal
+
+A research and valuation workspace for US public companies: dark, dense and keyboard-friendly.
+It has company search and up to 20 years of historical financials from SEC EDGAR, where every figure
+links to the filing it came from. Later phases add a DCF model with sensitivity tables, comparable company analysis, scenarios, and a research
+assistant that cites a source for every claim.
+
+> Portfolio project, for research and education. Not investment advice.
+
+## Status
+
+**Phase 1 of 7, the application foundation, is complete. Phase 2, company financials, is in
+progress:** the SEC data integration and the Financials page work; charts and sector data are next
+([roadmap](docs/ROADMAP.md)).
+
+What works today:
+
+- **Company search** by ticker or name over the SEC's directory of about 10,000 tickers (Nasdaq,
+  NYSE, OTC and others). Press `/` or `⌘K` anywhere. Type names the way you'd say them: `BRK.B` finds
+  `BRK-B`, and `mcdonald's` finds MCDONALDS CORP.
+- **Company page**: ticker, name, exchange, SEC CIK and a link to the company's EDGAR filings,
+  with tabs for the modules that later phases add.
+- **Financials page**: revenue, operating income, net income, depreciation and amortization,
+  operating cash flow, capital expenditures, cash, debt and shares outstanding, by year or quarter,
+  plus growth, margins, EBITDA, free cash flow and net debt.
+- **A source for every figure**: select a number to see the tags and amounts it consists of and a
+  link to the filing. Doubtful figures carry a warning, and missing ones a reason.
+- **Dashboard**: directory coverage, recently viewed companies, data-source health with setup
+  help, and the module roadmap.
+- **Provenance everywhere**: every API response says where its data came from and when. When real
+  data is unavailable, the app falls back to six *fictional* companies (`DEMO1` to `DEMO6`),
+  labelled **Mock data** in amber wherever they appear.
+
+## Quick start (macOS)
+
+Requirements: Python 3.12+, Node.js 24.15+ ([nvm](https://github.com/nvm-sh/nvm) reads `.nvmrc`), and
+`make` (included with the Xcode command line tools). No paid services, no API keys.
+
+```bash
+nvm install
+```
+
+```bash
+make setup
+```
+
+The SEC requires every program that downloads its data to identify itself with a name and a
+contact email ([fair-access policy](https://www.sec.gov/os/accessing-edgar-data)). Open
+`backend/.env` (created by `make setup`) and set:
+
+```text
+SEC_USER_AGENT="Your Name your.email@example.com"
+```
+
+Then start the two apps in two terminals:
+
+```bash
+make dev-backend
+```
+
+```bash
+make dev-frontend
+```
+
+Open <http://localhost:3000>. API documentation is at <http://localhost:3000/api/docs>. Without
+`SEC_USER_AGENT` everything still runs, on mock data that is clearly labelled as such.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make setup` | Install everything (first run) |
+| `make dev-backend` | Run the API at http://127.0.0.1:8000 (reloads on save) |
+| `make dev-frontend` | Run the web app at http://localhost:3000 (reloads on save) |
+| `make test` | Run every test suite (pytest and Vitest) |
+| `make lint` | Lint and type-check both apps |
+| `make refresh-directory` | Download the SEC company directory into the local cache now |
+
+## How it fits together
+
+```text
+Browser ──► Next.js (frontend/, :3000) ──/api/*──► FastAPI (backend/, :8000) ──► SEC EDGAR
+            pages, UI, formatting                   providers · cache (SQLite) · calculations
+```
+
+The browser only ever talks to Next.js, which forwards `/api/*` to FastAPI. The backend owns all
+data and every calculation. The frontend displays numbers; it never computes a financial figure.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and
+[docs/DECISIONS.md](docs/DECISIONS.md) for why each choice was made.
+
+## Data integrity rules
+
+- Real and mock data are never mixed, and mock data is always labelled.
+- A missing value is shown as `—`, never as `0`.
+- From Phase 3, valuation math runs only in the backend's tested `finance/` module. The AI
+  assistant (Phase 6) may explain numbers but never produces them, and cites a source for
+  every claim.
+- Every reported figure can be traced to a filing. How SEC tags become standard metrics, how that was
+  checked and where it's still wrong: [docs/DATA_MAPPING.md](docs/DATA_MAPPING.md).
+- Assumptions are inputs you can edit, not facts.
+
+## Tech stack
+
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Vitest — Python 3.12 · FastAPI · Pydantic ·
+SQLAlchemy · Pandas · SQLite (PostgreSQL later) · pytest · Ruff. Recharts arrives with the first
+charts, later in Phase 2.
+
+## Data sources
+
+Company data comes from [SEC EDGAR](https://www.sec.gov/edgar), which is public. This project follows
+the SEC's fair-access rules (an identifying User-Agent and at most 10 requests per second) and is
+not affiliated with the SEC.

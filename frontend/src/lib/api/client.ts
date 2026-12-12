@@ -1,0 +1,106 @@
+/**
+ * Typed client for the FastAPI backend.
+ *
+ * - In the browser, requests go to same-origin /api/*, which Next.js forwards to FastAPI.
+ * - On the server (Server Components), requests go straight to API_BASE_URL.
+ * Errors become ApiError with a message that is safe to show to the user.
+ */
+
+import type {
+  CompanyResponse,
+  CompanySearchResponse,
+  FinancialsResponse,
+  Frequency,
+  SystemStatus,
+} from "@/lib/api/types";
+
+const SERVER_API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
+
+export const API_UNREACHABLE_MESSAGE =
+  "Can't reach the API server. Is the backend running (make dev-backend)?";
+
+export class ApiError extends Error {
+  /** HTTP status, or null when the server could not be reached at all. */
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isAbortError(error: unknown): boolean {
+  return (error as { name?: unknown } | null)?.name === "AbortError";
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
+}
+
+function resolveUrl(path: string): string {
+  return typeof window === "undefined" ? `${SERVER_API_BASE_URL}${path}` : path;
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    if (typeof detail === "string") return detail; // FastAPI's {"detail": "..."} shape
+  } catch {
+    // Not JSON. For a 5xx that usually means the Next.js proxy couldn't reach FastAPI.
+  }
+  return response.status >= 500
+    ? API_UNREACHABLE_MESSAGE
+    : `The request failed (HTTP ${response.status}).`;
+}
+
+async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(resolveUrl(path), { headers: { Accept: "application/json" }, signal });
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new ApiError(API_UNREACHABLE_MESSAGE, null);
+  }
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as T;
+}
+
+export function searchCompanies(
+  query: string,
+  { limit = 8, signal }: { limit?: number; signal?: AbortSignal } = {},
+): Promise<CompanySearchResponse> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return apiGet<CompanySearchResponse>(`/api/companies/search?${params}`, signal);
+}
+
+/** Like apiGet, but returns null when no company has this ticker (HTTP 404). */
+async function getForTicker<T>(ticker: string, path = ""): Promise<T | null> {
+  try {
+    return await apiGet<T>(`/api/companies/${encodeURIComponent(ticker)}${path}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export function getCompany(ticker: string): Promise<CompanyResponse | null> {
+  return getForTicker<CompanyResponse>(ticker);
+}
+
+/** The latest periods; `periods` is how many (the API's default is 10 years or 12 quarters). */
+export function getFinancials(
+  ticker: string,
+  { frequency = "annual", periods }: { frequency?: Frequency; periods?: number } = {},
+): Promise<FinancialsResponse | null> {
+  const params = new URLSearchParams({ frequency });
+  if (periods !== undefined) params.set("periods", String(periods));
+  return getForTicker<FinancialsResponse>(ticker, `/financials?${params}`);
+}
+
+export function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {
+  return apiGet<SystemStatus>("/api/status", signal);
+}

@@ -1,0 +1,292 @@
+{
+ "cik": 937966,
+ "entityName": "ASML HOLDING NV",
+ "facts": {
+  "dei": {
+   "EntityCommonStockSharesOutstanding": {
+    "units": {
+     "shares": [
+      {"end": "2025-12-31", "val": 385417665, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   }
+  },
+  "us-gaap": {
+   "AmortizationOfIntangibleAssets": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 127600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 126000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 123500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "Assets": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 48589600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 50566600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "CashAndCashEquivalentsAtCarryingValue": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 12735900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 12916000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents": {
+    "units": {
+     "EUR": [
+      {"end": "2022-12-31", "val": 7268300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2022Q4I"},
+      {"end": "2023-12-31", "val": 7004700000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023Q4I"},
+      {"end": "2024-12-31", "val": 12735900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 12916000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "CommonStockSharesOutstanding": {
+    "units": {
+     "shares": [
+      {"end": "2023-12-31", "val": 393421721, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023Q4I"},
+      {"end": "2024-12-31", "val": 393283720, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 385417665, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "CostOfGoodsAndServicesSold": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 13422400000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 13770900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 15409300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "Depreciation": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 605600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 787300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 916000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "DepreciationDepletionAndAmortization": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 739800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 918600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 1025900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "FiniteLivedIntangibleAssetsNet": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 621300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 540100000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "GrossProfit": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 14136100000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 14492000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 17258000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 9083500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 9042400000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 11406100000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "IntangibleAssetsNetExcludingGoodwill": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 485800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "InterestExpenseNonoperating": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 152700000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 162600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 118300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "InterestPaidNet": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 137800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 160000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 114500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "LiabilitiesAndStockholdersEquity": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 48589600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 50566600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtAndCapitalLeaseObligations": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 3677300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 2709000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtAndCapitalLeaseObligationsCurrent": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 1010300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 990200000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtCurrent": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 1010300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 1681900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 507300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 1694800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 751800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 751800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 1800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo": {
+    "units": {
+     "EUR": [
+      {"end": "2025-12-31", "val": 751800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "LongTermDebtNoncurrent": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 3677300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 2709000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "NetCashProvidedByUsedInOperatingActivities": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 5443400000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 11166200000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 12658500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "NetIncomeLoss": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 7839000000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 7571600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 9609400000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "OperatingIncomeLoss": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 9042300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 9022600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 11301400000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "PaymentsToAcquirePropertyPlantAndEquipment": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 2155600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 2067200000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 1573600000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "RestrictedCashAndCashEquivalents": {
+    "units": {
+     "EUR": [
+      {"end": "2024-12-31", "val": 0, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024Q4I"},
+      {"end": "2025-12-31", "val": 0, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025Q4I"}
+     ]
+    }
+   },
+   "RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 27558500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 28262900000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 32667300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "SellingGeneralAndAdministrativeExpense": {
+    "units": {
+     "EUR": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 1113200000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 1165700000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 1257800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   },
+   "WeightedAverageNumberOfSharesOutstandingBasic": {
+    "units": {
+     "shares": [
+      {"start": "2023-01-01", "end": "2023-12-31", "val": 393800000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2023"},
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 393300000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2024"},
+      {"start": "2025-01-01", "end": "2025-12-31", "val": 388500000, "accn": "0001628280-26-011378", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-25", "frame": "CY2025"}
+     ]
+    }
+   }
+  }
+ }
+}
