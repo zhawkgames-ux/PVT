@@ -503,6 +503,7 @@ export interface SystemStatus {
   version: string;
   environment: string;
   data_provider: "sec" | "mock";
+  public_mode: boolean; // nothing is saved; the assistant and live prices are off
   sec_user_agent_configured: boolean;
   company_directory: CompanyDirectoryStatus;
   market_data: { provider_name: string; is_configured: boolean };

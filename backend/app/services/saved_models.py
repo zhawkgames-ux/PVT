@@ -165,7 +165,7 @@ class SavedModelsService:
                 # From another version of the app. The row stays, but it can't be used.
                 logger.exception("Can't read the saved %s of %s", row.kind, row.company_key)
                 continue
-            saved_at[row.kind] = row.saved_at.replace(tzinfo=UTC)
+            saved_at[row.kind] = row.saved_at
         return SavedModels(**found, saved_at=saved_at), report  # type: ignore[arg-type]
 
     def save(self, ticker: str, kind: Kind, model: BaseModel) -> tuple[bool, SourceReport]:

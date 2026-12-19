@@ -79,7 +79,8 @@ export function CompsWorkspace({
   const rows = [data.target, ...data.peers];
   const withoutDebt = rows.filter(needsDebt);
   const missingClasses = isPending ? [] : leftOut(form.peers, data);
-  const needsKey = !isMock && status !== null && !status.market_data.is_configured;
+  const needsKey =
+    !isMock && status !== null && !status.public_mode && !status.market_data.is_configured;
 
   return (
     <div className="space-y-4">

@@ -7,6 +7,7 @@ import { CompanyLoadError } from "@/components/company/company-load-error";
 import { CompanySkeleton } from "@/components/company/company-skeleton";
 import { RecordRecentView } from "@/components/company/record-recent-view";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ValuationIntro } from "@/components/valuation/valuation-intro";
 import { ValuationWorkspace } from "@/components/valuation/valuation-workspace";
 import { getSaved, getValuation } from "@/lib/api/client";
 import { load } from "@/lib/api/load";
@@ -45,10 +46,7 @@ async function ValuationContent({ params }: Pick<Props, "params">) {
   const { company, source } = data;
   return (
     <CompanyFrame company={company} source={source} activeModule="valuation">
-      <p className="mb-4 max-w-3xl text-[13px] leading-5 text-ink-muted print:hidden">
-        What {company.ticker} could be worth, seen from different sides. It uses what you saved on
-        the DCF and Comps pages. Changes there only count here once you have saved them.
-      </p>
+      <ValuationIntro ticker={company.ticker} />
       {/* A new key when something was saved or the price moved, so that old results can't stay. */}
       <ValuationWorkspace
         key={`${company.ticker} ${JSON.stringify(data.saved_at)} ${data.price.value}`}

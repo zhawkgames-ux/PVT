@@ -35,6 +35,7 @@ def system_status(
         version=__version__,
         environment=settings.environment,
         data_provider=settings.data_provider,
+        public_mode=settings.public_mode,
         sec_user_agent_configured=settings.sec_user_agent_configured,
         company_directory=CompanyDirectoryStatus(
             source=DataSource.from_report(status.source),

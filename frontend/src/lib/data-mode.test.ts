@@ -20,6 +20,7 @@ function statusWith(source: Partial<DataSource>): SystemStatus {
     version: "0.1.0",
     environment: "test",
     data_provider: "sec",
+    public_mode: false,
     sec_user_agent_configured: true,
     company_directory: {
       source: { ...SEC_SOURCE, ...source },

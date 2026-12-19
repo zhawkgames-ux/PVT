@@ -142,12 +142,18 @@ Tests: every rule of the checks, sections and changes, the limit, and the reques
 
 ---
 
-## Phase 7: Deployment and portfolio polish ← *next*
+## Phase 7: Deployment and portfolio polish (built, 2026-12-15; not online yet)
 
-- CI (GitHub Actions): run tests and lint on every push.
-- Postgres on a managed free tier, with Alembic migrations.
-- Deployment: frontend and backend on free or low-cost hosts, chosen when we get there. Dockerfile for the backend.
-- Share prices: Finnhub's free plan doesn't allow showing them to others. A public version has to leave
-  them out, use the mock companies, or use a source that allows it.
-- A public version needs its own answer to who pays for the assistant, for example leaving it switched off.
-- README screenshots, a demo GIF and an architecture diagram.
+How to put it online: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+- [x] CI: `.github/workflows/checks.yml` runs lint, type checks, all tests (also on PostgreSQL) and the build.
+- [x] PostgreSQL next to SQLite, with Alembic migrations that run on startup. Existing databases keep their data.
+- [x] Public mode: nothing is saved, and the assistant and Finnhub prices are off.
+- [x] Host settings: `render.yaml` for the backend; Vercel and Neon need no file.
+- [x] Screenshots in the README.
+- [ ] Create the accounts (GitHub, Neon, Render, Vercel) and deploy. Only you can do this.
+- Left out: a Dockerfile. The chosen hosts run Python and Next.js directly, and Docker isn't installed here to test one.
+
+Checked: all tests on SQLite and PostgreSQL 16, and a production build in public mode against PostgreSQL
+with real SEC data. Not checked: the GitHub workflow and `render.yaml` themselves, which run only on
+those services.

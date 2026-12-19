@@ -116,7 +116,7 @@ class DocumentCache:
             if row is None:
                 return None
             # SQLite drops the timezone when storing; every timestamp we store is UTC.
-            retrieved_at = row.retrieved_at.replace(tzinfo=UTC)
+            retrieved_at = row.retrieved_at
             content = gzip.decompress(row.content) if row.content is not None else None
         return Document(
             content=content,

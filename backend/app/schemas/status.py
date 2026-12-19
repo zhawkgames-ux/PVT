@@ -36,6 +36,9 @@ class SystemStatus(BaseModel):
     version: str
     environment: str
     data_provider: DataProviderName
+    public_mode: bool = Field(
+        description="Saving, the assistant and live prices are off, for a version anyone can open."
+    )
     sec_user_agent_configured: bool
     company_directory: CompanyDirectoryStatus
     market_data: MarketDataStatus

@@ -121,7 +121,7 @@ def build_services(settings: Settings) -> Services:
     )
     market = MarketDataService(
         directory=directory,
-        live_provider=FinnhubProvider(settings.finnhub_api_key),
+        live_provider=FinnhubProvider("" if settings.public_mode else settings.finnhub_api_key),
         mock_provider=MockMarketDataProvider(),
         quote_cache=DocumentCache(
             session_factory,
@@ -150,7 +150,9 @@ def build_services(settings: Settings) -> Services:
                 max_documents=settings.financials_cache_max_companies,
             ),
         ),
-        model=ClaudeModel(settings.anthropic_api_key, settings.research_model),
+        model=ClaudeModel(
+            "" if settings.public_mode else settings.anthropic_api_key, settings.research_model
+        ),
         session_factory=session_factory,
         daily_limit=settings.research_daily_limit,
     )

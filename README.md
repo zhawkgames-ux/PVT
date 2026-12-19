@@ -10,10 +10,19 @@ figure or a quote from the annual report.
 
 ## Status
 
-**Phases 1 to 6 of 7 are complete:** the application foundation, company financials, the DCF
-valuation model, comparable companies, the valuation page and the research assistant. Phase 7,
-deployment and polish, is next ([roadmap](docs/ROADMAP.md)). The assistant hasn't been tried with the
-live Claude API yet, only with scripted answers.
+**All seven phases are built:** the application foundation, company financials, the DCF valuation
+model, comparable companies, the valuation page, the research assistant, and everything needed to put
+it online. It isn't online yet, because that needs your own accounts ([how](docs/DEPLOYMENT.md)).
+The assistant hasn't been tried with the live Claude API yet, only with scripted answers.
+
+![Financials page: Apple's revenue, margins, free cash flow and debt over ten years](docs/images/financials.png)
+
+| | |
+| --- | --- |
+| ![The DCF page](docs/images/dcf.png) | ![The Valuation page with ranges by method](docs/images/valuation.png) |
+| ![The Research page with notable changes](docs/images/research.png) | ![The dashboard](docs/images/dashboard.png) |
+
+*Screenshots of the public version, which saves nothing and has no prices or AI.*
 
 What works today:
 
@@ -104,6 +113,7 @@ Open <http://localhost:3000>. API documentation is at <http://localhost:3000/api
 | `make dev-frontend` | Run the web app at http://localhost:3000 (reloads on save) |
 | `make test` | Run every test suite (pytest and Vitest) |
 | `make lint` | Lint and type-check both apps |
+| `cd backend && .venv/bin/alembic revision --autogenerate -m "…"` | Write a migration step after changing a table ([how](docs/DEPLOYMENT.md#database-changes)) |
 | `make refresh-directory` | Download the SEC company directory into the local cache now |
 
 ## How it fits together
@@ -132,7 +142,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and
 ## Tech stack
 
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Recharts · Vitest — Python 3.12 ·
-FastAPI · Pydantic · SQLAlchemy · Pandas · SQLite (PostgreSQL later) · pytest · Ruff.
+FastAPI · Pydantic · SQLAlchemy · Alembic · Pandas · SQLite or PostgreSQL · pytest · Ruff ·
+GitHub Actions.
 
 ## Data sources
 

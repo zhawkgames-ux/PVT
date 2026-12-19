@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 
 from app.config import Settings
 from app.services.company_comps import CompsService
@@ -72,3 +72,14 @@ CompsServiceDep = Annotated[CompsService, Depends(get_comps_service)]
 SavedModelsServiceDep = Annotated[SavedModelsService, Depends(get_saved_models_service)]
 ValuationServiceDep = Annotated[CompanyValuationService, Depends(get_valuation_service)]
 ResearchServiceDep = Annotated[CompanyResearchService, Depends(get_research_service)]
+
+
+def require_private(settings: SettingsDep) -> None:
+    """For endpoints that change stored data or cost money. Refused when anyone can open the app."""
+    if settings.public_mode:
+        raise HTTPException(
+            status_code=403, detail="This is switched off in the public version of the app."
+        )
+
+
+PrivateOnly = Depends(require_private)

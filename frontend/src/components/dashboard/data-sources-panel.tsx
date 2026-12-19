@@ -90,7 +90,7 @@ function SourceList({ status }: { status: SystemStatus }) {
       <SourceRow
         name={market.provider_name}
         badge={
-          status.data_provider === "mock" ? (
+          status.data_provider === "mock" || status.public_mode ? (
             <Badge>Off</Badge>
           ) : market.is_configured ? (
             <Badge tone="positive">Key set</Badge>
@@ -100,12 +100,21 @@ function SourceList({ status }: { status: SystemStatus }) {
         }
         description="Share prices and suggested peers for the Comps page. Free for personal use, with an API key."
       >
-        {status.data_provider === "mock" || market.is_configured ? null : <PriceKeyHelp />}
+        {status.public_mode ? (
+          <p>
+            Switched off in the public version: Finnhub&apos;s free plan doesn&apos;t allow showing
+            prices to others.
+          </p>
+        ) : status.data_provider === "mock" || market.is_configured ? null : (
+          <PriceKeyHelp />
+        )}
       </SourceRow>
       <SourceRow
         name="Claude"
         badge={
-          status.assistant.is_configured ? (
+          status.public_mode ? (
+            <Badge>Off</Badge>
+          ) : status.assistant.is_configured ? (
             <Badge tone="positive">Key set</Badge>
           ) : (
             <Badge>Optional</Badge>
@@ -113,7 +122,9 @@ function SourceList({ status }: { status: SystemStatus }) {
         }
         description="Writes the answers on the Research page. Each question costs money, and needs an API key."
       >
-        {status.assistant.is_configured ? (
+        {status.public_mode ? (
+          <p>Switched off in the public version, because every question costs money.</p>
+        ) : status.assistant.is_configured ? (
           <p>
             {status.assistant.used} of {status.assistant.limit} questions used in the last 24 hours.
           </p>

@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 
+import { useSystemStatus } from "@/components/providers/system-status";
 import { buttonClass } from "@/components/ui/button";
 import { errorMessage, saveModel } from "@/lib/api/client";
 import type { SavedKind, SavedResponse } from "@/lib/api/types";
@@ -30,7 +31,9 @@ export function SaveButton<Kind extends SavedKind>({
   });
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { status } = useSystemStatus();
 
+  if (status?.public_mode) return null; // nothing can be saved there
   if (sameModel(model, saved.model)) {
     return saved.model === null ? null : (
       <span

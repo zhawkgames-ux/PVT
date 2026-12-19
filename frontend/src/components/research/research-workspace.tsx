@@ -7,6 +7,7 @@ import { ChangesTable } from "@/components/research/changes-table";
 import { AssistantKeyHelp } from "@/components/dashboard/data-sources-panel";
 import { buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { useSystemStatus } from "@/components/providers/system-status";
 import { Panel } from "@/components/ui/panel";
 import { askAssistant, deleteAnswer, errorMessage } from "@/lib/api/client";
 import type { ResearchResponse, ResearchTopic } from "@/lib/api/types";
@@ -25,6 +26,7 @@ export function ResearchWorkspace({ data }: { data: ResearchResponse }) {
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState<ResearchTopic | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isPublic = useSystemStatus().status?.public_mode ?? false;
   const isBlocked = !assistant.is_configured || pending !== null || used >= assistant.limit;
 
   async function ask(topic: ResearchTopic) {
@@ -71,7 +73,14 @@ export function ResearchWorkspace({ data }: { data: ResearchResponse }) {
       <Panel title={`Ask about ${ticker}`}>
         {assistant.is_configured ? null : (
           <Notice className="mb-3">
-            <AssistantKeyHelp />
+            {isPublic ? (
+              <p>
+                The assistant is switched off in this public version, because every question costs
+                money. The notable changes above work without it.
+              </p>
+            ) : (
+              <AssistantKeyHelp />
+            )}
           </Notice>
         )}
         {data.report_problem ? (

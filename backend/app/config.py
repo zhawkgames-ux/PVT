@@ -29,6 +29,14 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
 
+    public_mode: bool = Field(
+        default=False,
+        description=(
+            "For a version anyone can open: nothing is saved, the assistant and Finnhub prices are "
+            "off (they cost money or may not be shown to others), whatever keys are set."
+        ),
+    )
+
     data_provider: DataProviderName = Field(
         default="sec",
         description=(

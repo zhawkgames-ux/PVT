@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Path
 from pydantic import BaseModel
 
-from app.api.deps import SavedModelsServiceDep, ValuationServiceDep
+from app.api.deps import PrivateOnly, SavedModelsServiceDep, ValuationServiceDep
 from app.api.routes.companies import (
     SOURCE_PROBLEMS,
     Ticker,
@@ -47,24 +47,32 @@ def get_saved(service: SavedModelsServiceDep, ticker: Ticker) -> SavedResponse:
     return SavedResponse.from_saved(saved)
 
 
-@router.put("/{ticker}/saved/dcf", summary="Save DCF assumptions")
+@router.put("/{ticker}/saved/dcf", summary="Save DCF assumptions", dependencies=[PrivateOnly])
 def save_dcf(service: SavedModelsServiceDep, ticker: Ticker, model: SavedDcf) -> SavedResponse:
     return _save(service, ticker, "dcf", model)
 
 
-@router.put("/{ticker}/saved/comps", summary="Save peers, prices and debts")
+@router.put(
+    "/{ticker}/saved/comps", summary="Save peers, prices and debts", dependencies=[PrivateOnly]
+)
 def save_comps(service: SavedModelsServiceDep, ticker: Ticker, model: SavedComps) -> SavedResponse:
     return _save(service, ticker, "comps", model)
 
 
-@router.put("/{ticker}/saved/scenarios", summary="Save the bear and bull scenarios")
+@router.put(
+    "/{ticker}/saved/scenarios",
+    summary="Save the bear and bull scenarios",
+    dependencies=[PrivateOnly],
+)
 def save_scenarios(
     service: SavedModelsServiceDep, ticker: Ticker, model: SavedScenarios
 ) -> SavedResponse:
     return _save(service, ticker, "scenarios", model)
 
 
-@router.delete("/{ticker}/saved/{kind}", summary="Go back to the derived values")
+@router.delete(
+    "/{ticker}/saved/{kind}", summary="Go back to the derived values", dependencies=[PrivateOnly]
+)
 def delete_saved(
     service: SavedModelsServiceDep, ticker: Ticker, kind: Annotated[Kind, Path()]
 ) -> SavedResponse:

@@ -129,7 +129,7 @@ points to the old one; old entries are never rewritten.
   `PREDECESSOR_FILERS` lists cases confirmed by a filing (Form 8-K12B).
 - **Cost:** other companies need an entry when they're noticed. A note warns when reports stop.
 
-### D20. Alembic postponed (changes the Phase 2 plan)
+### D20. Alembic postponed (changes the Phase 2 plan; replaced by D38)
 - **Why:** Phase 2 only added a table, which SQLAlchemy creates by itself, and everything stored can be
   downloaded again. Migrations matter once users save their own work.
 - **Revisited in Phase 5:** still postponed. Saving added one new table whose content is JSON, and
@@ -243,3 +243,19 @@ points to the old one; old entries are never rewritten.
 ### D36. Notable changes come from fixed rules, not from the model
 - **Why:** the same figures always give the same list, for free and without a key, and the limits can be
   discussed. The assistant only looks for the company's explanation.
+
+### D37. Vercel, Render and Neon for a free public version
+- **Why:** each is free for a project like this one and runs the code as it is. Vercel was made for
+  Next.js. Render runs Python without a Docker image. Neon keeps the data while Render sleeps.
+- **Cost:** the backend sleeps after 15 minutes, so the first visit after that waits about a minute.
+  Paid plans start at about $7 a month. Details in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+### D38. Migrations with Alembic (replaces D20)
+- **Why now:** PostgreSQL online and SQLite on your computer need the same tables, and a database
+  with saved models must never be recreated. A database from before migrations is recognized and kept.
+
+### D39. A public mode instead of accounts
+- **Choice:** `PUBLIC_MODE=true` switches off saving, the assistant and Finnhub prices.
+- **Why:** with saving, visitors would overwrite each other's models; with the assistant, they would
+  spend the owner's money; and Finnhub's free plan doesn't allow showing its prices. Accounts would fix the
+  first, but cost a lot of work and personal data for a portfolio project.

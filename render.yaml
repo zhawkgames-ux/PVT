@@ -1,0 +1,28 @@
+# The backend on Render's free plan (docs/DEPLOYMENT.md). Render reads this file when you create
+# a "Blueprint" from the GitHub repository. Values marked `sync: false` are entered in Render's
+# dashboard, so they never appear in the repository.
+services:
+  - type: web
+    name: valuation-terminal-api
+    runtime: python
+    plan: free # sleeps after 15 minutes without visitors; the next visit waits about a minute
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Tables are created or updated on startup (app/db/session.py).
+    startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port ${PORT:-10000}
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # only after the GitHub Actions checks pass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: ENVIRONMENT
+        value: production
+      - key: PUBLIC_MODE
+        value: "true"
+      - key: FINANCIALS_CACHE_MAX_COMPANIES
+        value: "150" # stays well inside the free database's 1 GB
+      - key: SEC_USER_AGENT
+        sync: false # "Your Name your.email@example.com"
+      - key: DATABASE_URL
+        sync: false # from Neon; without it the data is lost on every restart

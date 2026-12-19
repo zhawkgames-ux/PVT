@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Path, status
 
-from app.api.deps import ResearchServiceDep
+from app.api.deps import PrivateOnly, ResearchServiceDep
 from app.api.routes.companies import SOURCE_PROBLEMS, Ticker, source_problem, unknown_ticker
 from app.providers.base import ProviderError
 from app.schemas.research import AnswerModel, ResearchRequest, ResearchResponse
@@ -32,6 +32,7 @@ def get_research(service: ResearchServiceDep, ticker: Ticker) -> ResearchRespons
     "/{ticker}/research",
     summary="Ask the assistant. Each question is billed to the owner of the API key",
     responses={**SOURCE_PROBLEMS, 409: {"description": "The question can't be asked now"}},
+    dependencies=[PrivateOnly],
 )
 def ask(service: ResearchServiceDep, ticker: Ticker, request: ResearchRequest) -> AnswerModel:
     try:
@@ -49,6 +50,7 @@ def ask(service: ResearchServiceDep, ticker: Ticker, request: ResearchRequest) -
     "/{ticker}/research/{answer_id}",
     summary="Remove an answer from the page",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[PrivateOnly],
 )
 def delete_answer(service: ResearchServiceDep, ticker: Ticker, answer_id: int = Path(ge=1)) -> None:
     service.delete_answer(ticker, answer_id)

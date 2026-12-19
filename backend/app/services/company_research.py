@@ -346,7 +346,7 @@ class CompanyResearchService:
             except ValidationError:
                 logger.exception("Can't read research answer %s", row.id)  # from another version
                 continue
-            answers.append(AnswerRecord(row.id, row.asked_at.replace(tzinfo=UTC), answer))
+            answers.append(AnswerRecord(row.id, row.asked_at, answer))
         return tuple(answers)
 
 

@@ -6,10 +6,32 @@ can't. Mock data is never stored (docs/ARCHITECTURE.md, section 4).
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import DateTime, Integer, LargeBinary, String, Text
+from sqlalchemy import DateTime, Dialect, Integer, LargeBinary, String, Text, TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class UtcDateTime(TypeDecorator[datetime]):
+    """A moment in time, always returned in UTC.
+
+    SQLite keeps no time zone, and PostgreSQL returns its server's own. Both become UTC here, so
+    no other code has to know which database it runs on.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("A time without a time zone can't be stored.")
+        return value.astimezone(UTC) if value is not None else None
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 class Base(DeclarativeBase):
@@ -39,7 +61,7 @@ class DatasetSync(Base):
     dataset: Mapped[str] = mapped_column(String(64), primary_key=True)
     provider_id: Mapped[str] = mapped_column(String(32))
     source_url: Mapped[str] = mapped_column(String(512))
-    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # always UTC
+    synced_at: Mapped[datetime] = mapped_column(UtcDateTime)  # always UTC
     record_count: Mapped[int] = mapped_column(Integer)
 
 
@@ -56,7 +78,7 @@ class CachedDocument(Base):
     dataset: Mapped[str] = mapped_column(String(64), primary_key=True)  # "company_facts"
     document_key: Mapped[str] = mapped_column(String(64), primary_key=True)  # e.g. a CIK
     url: Mapped[str] = mapped_column(String(512))
-    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)  # UTC
+    retrieved_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)  # UTC
     content: Mapped[bytes | None] = mapped_column(LargeBinary)  # None: the source has none
 
 
@@ -68,7 +90,7 @@ class SavedModel(Base):
     company_key: Mapped[str] = mapped_column(String(32), primary_key=True)  # the ticker
     kind: Mapped[str] = mapped_column(String(16), primary_key=True)  # "dcf"
     content: Mapped[str] = mapped_column(Text)  # JSON, see app/services/saved_models.py
-    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
+    saved_at: Mapped[datetime] = mapped_column(UtcDateTime)  # UTC
 
 
 class ResearchAnswer(Base):
@@ -78,5 +100,5 @@ class ResearchAnswer(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     company_key: Mapped[str] = mapped_column(String(32), index=True)  # like in saved_models
-    asked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)  # UTC
+    asked_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)  # UTC
     content: Mapped[str | None] = mapped_column(Text)  # JSON; None when there was no usable answer

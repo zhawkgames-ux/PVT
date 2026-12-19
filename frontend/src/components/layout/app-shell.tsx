@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { PublicModeNotice } from "@/components/layout/public-mode-notice";
 import { Sidebar } from "@/components/layout/sidebar";
 import { StatusBar } from "@/components/layout/status-bar";
 import { TopBar } from "@/components/layout/top-bar";
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onMenuOpen={() => setMenuOpen(true)}
         menuButtonRef={menuButtonRef}
       />
+      <PublicModeNotice />
       <div className="flex min-h-0 flex-1 print:block">
         <Sidebar
           open={menuOpen}

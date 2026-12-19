@@ -211,10 +211,10 @@ class CompanyDirectoryService:
             return sync is not None and not self._is_stale(sync)
 
     def _is_stale(self, sync: DatasetSync) -> bool:
-        return self._clock() - _as_utc(sync.synced_at) > self._max_age
+        return self._clock() - sync.synced_at > self._max_age
 
     def _cache_report(self, sync: DatasetSync) -> SourceReport:
-        retrieved_at = _as_utc(sync.synced_at)
+        retrieved_at = sync.synced_at
         is_stale = self._is_stale(sync)
         notice = None
         if is_stale:
@@ -345,8 +345,3 @@ def _exchange_counts(pairs: Iterable[tuple[str | None, int]]) -> dict[str, int]:
         label = exchange or "Not specified"
         counts[label] = counts.get(label, 0) + count
     return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
-
-
-def _as_utc(value: datetime) -> datetime:
-    """SQLite drops timezone info when storing; every timestamp we store is UTC."""
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)

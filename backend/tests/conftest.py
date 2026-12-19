@@ -1,12 +1,15 @@
 """Shared test fixtures.
 
 Tests never touch the network or the real database. The SEC is replaced by a fake provider or
-by httpx2.MockTransport, the database is in-memory SQLite, and time is a clock the test controls.
+by httpx2.MockTransport, the database is a temporary SQLite file, and time is a clock the test
+controls.
+With TEST_DATABASE_URL set to an empty PostgreSQL database, the tests use that instead (CI does).
 """
 
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,6 +20,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
+from app.db.models import Base
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.main import PROFILE_MAX_AGE, Services, create_app
 from app.providers.base import CompanyRecord, ProviderError
@@ -65,10 +69,16 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def session_factory() -> Iterator[sessionmaker[Session]]:
-    engine = create_db_engine("sqlite://")
+def session_factory(tmp_path: Path) -> Iterator[sessionmaker[Session]]:
+    # A file, not memory: an in-memory database has one connection for all threads, and the
+    # services that work on several threads at once (comps) would crash it now and then.
+    url = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{tmp_path / 'test.db'}"
+    engine = create_db_engine(url)
     init_db(engine)
     yield create_session_factory(engine)
+    with engine.begin() as connection:  # empty again for the next test
+        for table in reversed(Base.metadata.sorted_tables):
+            connection.execute(table.delete())
     engine.dispose()
 
 
@@ -146,6 +156,7 @@ def make_client(
         market: FakeMarketDataProvider | None = None,
         reports: FakeAnnualReportProvider | None = None,
         model: FakeLanguageModel | None = None,
+        public: bool = False,
         **service_kwargs: Any,
     ) -> TestClient:
         settings = Settings(
@@ -154,6 +165,7 @@ def make_client(
             data_provider=service_kwargs.get("mode", "sec"),
             sec_user_agent="Test Suite test@example.com",
             database_url="sqlite://",
+            public_mode=public,
         )
         directory = make_service(**service_kwargs)
         profile_service = CompanyProfileService(

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 6 (research assistant) complete. This document describes the target system and marks
+> **Status:** Phase 7 (deployment) built; all phases complete. This document describes the target system and marks
 > what exists today. Update it whenever a phase changes the design.
 
 ## 1. The big picture
@@ -201,6 +201,8 @@ These rules apply to every phase. Code review should reject changes that break t
 ```text
 .
 ├── README.md                    ✓ quick start + project status
+├── render.yaml                  ✓ backend settings for Render
+├── .github/workflows/checks.yml ✓ CI: lint, types, tests, build
 ├── Makefile                     ✓ one-word commands: make setup / dev-backend / test …
 ├── docs/
 │   ├── ARCHITECTURE.md          ✓ this file
@@ -212,6 +214,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   └── DECISIONS.md             ✓ why we chose what we chose
 ├── backend/
 │   ├── pyproject.toml           ✓ tool config (pytest, ruff)
+│   ├── alembic.ini              ✓ for writing migration steps
 │   ├── requirements.txt         ✓ pinned runtime dependencies
 │   ├── requirements-dev.txt     ✓ + test and lint tools
 │   ├── .env.example             ✓ documented settings (copy to .env)
@@ -226,7 +229,7 @@ These rules apply to every phase. Code review should reject changes that break t
 │   │   ├── schemas/             ✓ Pydantic models = the API contract
 │   │   ├── services/            ✓ company_directory.py, company_search.py, company_profile.py, company_financials.py, company_dcf.py, company_comps.py, company_valuation.py, company_research.py, annual_reports.py, saved_models.py, market_data.py, document_cache.py
 │   │   ├── providers/           ✓ base.py, sec_edgar.py, mock.py, mock_fundamentals.py, finnhub.py, claude.py
-│   │   ├── db/                  ✓ models.py, session.py
+│   │   ├── db/                  ✓ models.py, session.py, migrations/ (Alembic steps)
 │   │   ├── filings/             ✓ annual_report.py: sections of a 10-K
 │   │   ├── research/            ✓ facts.py, changes.py, questions.py, check.py (decides which claims are shown)
 │   │   ├── financials/          ✓ facts, periods, rules, debt, statements, checks, ratios, valuation_items
@@ -290,7 +293,9 @@ All configuration comes from environment variables. For local development, put t
 | `ANTHROPIC_API_KEY` | backend | *(empty)* | Optional. The research assistant; **each question is billed** |
 | `RESEARCH_MODEL` | backend | `claude-opus-5-5` | The language model that answers |
 | `RESEARCH_DAILY_LIMIT` | backend | `20` | Most questions within 24 hours |
-| `DATABASE_URL` | backend | SQLite at `backend/data/terminal.db` | Any SQLAlchemy URL; Postgres later |
+| `PUBLIC_MODE` | backend | `false` | For a version anyone can open: nothing is saved; the assistant and Finnhub prices are off |
+| `DATABASE_URL` | backend | SQLite at `backend/data/terminal.db` | Any SQLAlchemy URL. PostgreSQL: `postgresql://…` |
+| `TEST_DATABASE_URL` | tests | *(empty)* | An empty PostgreSQL database to run the tests on (CI) |
 | `API_BASE_URL` | frontend | `http://127.0.0.1:8000` | Where Next.js sends `/api/*` requests |
 
 ## 7. Database
@@ -304,14 +309,19 @@ All configuration comes from environment variables. For local development, put t
   **Unlike everything else in the file, it can't be downloaded again.** Deleting
   `backend/data/terminal.db` deletes it. Entries for demo companies are stored under `mock:`.
 - **Tables (P6):** `research_answers` holds the answers as they were shown, and counts questions for the limit.
-- **Planned:** Alembic migrations once an existing table changes (D20).
+- **Migrations (P7):** Alembic steps in `app/db/migrations/versions` run on every start. A database
+  from before Phase 7 is recognized and kept. Times are always returned in UTC (`UtcDateTime`), because
+  PostgreSQL returns them in its server's time zone.
+- **Online:** PostgreSQL on Neon ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## 8. Testing strategy
 
 | What | How |
 | --- | --- |
 | Providers | Recorded fixtures + `httpx2.MockTransport`; no network in tests |
-| Services | Fake providers, in-memory SQLite, and a fake clock to test staleness |
+| Services | Fake providers, a temporary SQLite file (or PostgreSQL with `TEST_DATABASE_URL`), and a fake clock |
+| Migrations | The steps must build the same tables as the models; old databases keep their entries |
+| CI | GitHub Actions runs everything above, on SQLite and PostgreSQL, on every push |
 | Mapping rules | Small invented reports per rule, and real trimmed SEC files compared with printed statements |
 | API | FastAPI `TestClient` against a fully wired app |
 | Finance engine (P3+) | Hand-calculated textbook examples, invariants (higher WACC ⇒ lower value), error cases |
